@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     </div>
   </div>
   <div class="energy"><div class="bar"><i id="ebar"></i></div><span id="timer"></span></div>
-  <div class="pay"><h3>Gewinne</h3><ul id="legend"></ul><p class="pnote">Jedes einzelne Schild füllt den Sammler: 3 Teile ergeben 1 Schild.</p></div>
+  <div class="pay"><h3>Gewinne</h3><ul id="legend"></ul><p class="pnote">Jedes einzelne Schild füllt den Sammler: 3 Teile ergeben 1 Schild. Drei Kisten kommen nur in etwa 1 von 200 Spins – darin stecken 6 Sammelkarten fürs Album.</p></div>
 </section>
 
 <style>
@@ -181,6 +181,76 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </section>
 
 <style>
+#album{display:none;position:relative;z-index:1}
+.aprog{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:14px}
+.aprog .bar i{background:linear-gradient(#ffe680,var(--gold2))}
+.aset{background:rgba(0,10,25,.5);border:2px solid rgba(255,210,63,.35);border-radius:22px;padding:14px 12px 16px;margin-bottom:16px}
+.aset.done{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,210,63,.15),0 0 24px rgba(255,210,63,.18)}
+.ahead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ahead h3{margin:0 0 6px;font-size:22px;color:var(--gold);text-shadow:0 2px 0 #8a4a00}
+.abar{width:120px;height:10px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden}
+.abar i{display:block;height:100%;background:linear-gradient(#8ef08a,#2fa84f)}
+.arw{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:flex-end;font:400 14px "Lilita One";background:rgba(0,0,0,.35);border-radius:12px;padding:5px 9px;max-width:56%}
+.arw span{width:100%;text-align:right;font:800 11px Nunito;opacity:.75}
+.arw svg{width:16px;height:16px}
+.arw b{font-weight:400;color:#8ef08a}
+.acount{margin:6px 0 10px;font-size:13px;opacity:.8}
+.agrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+.card{position:relative;border-radius:13px;padding:4px 4px 5px;background:linear-gradient(160deg,#e6edf3,#8fa3b8);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;color:#fff}
+.card.r3{background:linear-gradient(160deg,#fff1a8,#d49a00)}
+.card.r4{background:linear-gradient(160deg,#ffb0c0,#b3123a)}
+.card.r5{background:conic-gradient(from 30deg,#ff5d5d,#ffd23f,#5cd65c,#3db8ff,#b071e0,#ff5d5d)}
+.cart{position:relative;border-radius:10px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -6px 0 rgba(0,0,0,.08)}
+.cart svg{width:84%;height:84%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.card.r5 .cart::after,.card.r4 .cart::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 48%,transparent 60%);background-size:260% 100%;animation:shine 3s linear infinite;pointer-events:none}
+@keyframes shine{from{background-position:130% 0}to{background-position:-130% 0}}
+.miss{background:linear-gradient(160deg,#3a4a5e,#1d2938)!important;cursor:pointer}
+.miss .cart{background:#0e1c2e!important}
+.miss .cart svg{filter:brightness(0) invert(1) opacity(.12)}
+.q{position:absolute;font:400 34px "Lilita One";color:rgba(255,255,255,.35)}
+.cname{font:400 clamp(11px,3.2vw,14px)/1.15 "Lilita One";text-align:center;margin-top:4px;text-shadow:0 1px 0 rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.cst{display:flex;justify-content:center;gap:1px;margin-top:2px}
+.cst i{width:9px;height:9px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:rgba(0,0,0,.3)}
+.cst i.on{background:#fff6b0}
+.card.r3 .cst i.on,.card.r5 .cst i.on{background:#fff}
+.dup{position:absolute;top:-7px;right:-7px;background:#d8261c;border:2px solid #fff;border-radius:11px;font:400 13px "Lilita One";padding:0 6px;line-height:20px}
+.newb{position:absolute;top:-8px;left:-7px;background:#2fa84f;border:2px solid #fff;border-radius:9px;font:400 12px "Lilita One";padding:0 6px;line-height:18px;animation:nb 1.4s ease-in-out infinite}
+@keyframes nb{50%{transform:scale(1.12)}}
+.bigwrap{display:flex;justify-content:center;margin:8px 0 12px;perspective:800px}
+.card.cbig{width:min(230px,62vw);padding:7px 7px 9px;border-radius:20px;cursor:default}
+.card.cbig .cart{border-radius:15px}
+.card.cbig .cname{font-size:24px;margin-top:8px}
+.card.cbig .cst i{width:18px;height:18px}
+.flipin{animation:flipin .6s ease-out both}
+@keyframes flipin{from{transform:rotateY(180deg) scale(.7)}}
+.cdesc{font-size:17px}
+.cmeta{font-size:13px;opacity:.85}
+.bigchest{position:relative;display:block;margin:4px auto 0;width:min(240px,70vw);background:none;padding:0;animation:shake 1.4s ease-in-out infinite}
+.bigchest svg{position:relative;width:100%;display:block}
+.bigchest .clid{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:0% 100%}
+.bigchest.open{animation:none}
+.bigchest.open .clid{transform:translate(-6px,-18px) rotate(-28deg)}
+.bigchest .glow{position:absolute;left:50%;top:48%;width:10px;height:10px;border-radius:50%;background:#fff6b0;box-shadow:0 0 40px 30px rgba(255,220,100,.0);transform:translate(-50%,-50%);transition:box-shadow .5s}
+.bigchest.open .glow{box-shadow:0 0 70px 60px rgba(255,220,100,.85)}
+.bigchest.gone{display:none}
+@keyframes shake{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-4deg)}80%{transform:rotate(4deg)}85%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}}
+.pulls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin:6px 4px 12px;perspective:900px}
+.pcard{animation:pull .55s cubic-bezier(.2,.9,.3,1.2) both;cursor:default}
+@keyframes pull{from{opacity:0;transform:translateY(-60px) rotateY(180deg) scale(.4)}}
+.setdone{background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-radius:16px;padding:10px;margin-bottom:10px;font:400 20px "Lilita One"}
+.setdone span{display:flex;justify-content:center;align-items:center;gap:4px;font-size:16px;margin-top:4px}
+.setdone svg{width:20px;height:20px}
+.cbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cbtns .go{padding:0 20px}
+.nav button{position:relative}
+.abadge{position:absolute;top:4px;right:8px;min-width:20px;height:20px;border-radius:10px;background:#d8261c;border:2px solid #fff;color:#fff;font:400 12px/16px "Lilita One";padding:0 4px}
+</style>
+<section id="album">
+  <div class="bh"><div><h2>Sammelalbum</h2><p>Finde alle Karten in den Schatzkisten</p></div></div>
+  <div class="aprog"><div class="bar"><i id="aprog"></i></div><span id="atxt">0/36 Karten</span></div>
+  <div id="asets"></div>
+</section>
+<style>
 #friends{display:none;position:relative;z-index:1}
 .fcard{background:rgba(0,10,25,.5);border:2px solid rgba(255,210,63,.4);border-radius:22px;padding:16px;margin-bottom:14px;text-align:center}
 .lab{display:block;margin:0 0 6px;font-size:14px;opacity:.9}
@@ -211,10 +281,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(2,12,26,.9) 30%)}
-.nav div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(446px,100%)}
-.nav button{min-height:62px;border-radius:20px;background:linear-gradient(#24476e,#132a45);border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(15px,4.4vw,19px);padding:0 4px;box-shadow:0 5px 0 #08172a}
-.nav button svg{width:30px;height:30px;flex:none}
-@media(max-width:380px){.nav button{flex-direction:column;gap:0;font-size:14px}}
+.nav div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:min(446px,100%)}
+.nav button{min-height:62px;border-radius:20px;background:linear-gradient(#24476e,#132a45);border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(13px,3.6vw,16px);padding:4px 2px;box-shadow:0 5px 0 #08172a}
+.nav button svg{width:28px;height:28px;flex:none}
+
 .nav button[aria-selected=true]{background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-color:#fff6b0;box-shadow:0 5px 0 #8a5300}
 .toast{position:fixed;left:50%;top:60px;z-index:6;transform:translate(-50%,-10px);background:rgba(6,20,40,.94);border:2px solid var(--gold);border-radius:16px;padding:10px 16px;font-size:15px;width:max-content;max-width:min(92vw,420px);text-align:center;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -251,6 +321,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button role="tab" id="tPlay" aria-selected="true"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="26" height="26" rx="6" fill="#d8261c"/><rect x="9" y="14" width="18" height="12" rx="3" fill="#fff8e6"/><circle cx="14" cy="20" r="2.5" fill="#e09a00"/><circle cx="22" cy="20" r="2.5" fill="#e09a00"/><path d="M33 12v14" stroke="#7d8896" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="10" r="4" fill="#ffd23f" stroke="#8a5300" stroke-width="1.5"/></svg>Drehen</button>
   <button role="tab" id="tBuild" aria-selected="false"><svg viewBox="0 0 40 40"><path d="M6 34h28" stroke="#2fa84f" stroke-width="4" stroke-linecap="round"/><rect x="10" y="18" width="20" height="16" fill="#fff1cc"/><path d="M6 20L20 7l14 13z" fill="#e5484d"/><rect x="17" y="25" width="6" height="9" fill="#7a4a22"/></svg>Bauen</button>
   <button role="tab" id="tFriends" aria-selected="false"><svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="6" fill="#ffd23f"/><path d="M3 32c0-7 5-11 11-11s11 4 11 11z" fill="#3d8bf0"/><circle cx="27" cy="16" r="5" fill="#ffb020"/><path d="M19 32c1-6 4-9 8-9 5 0 10 3 10 9z" fill="#e5484d"/></svg>Freunde</button>
+  <button role="tab" id="tAlbum" aria-selected="false"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="17" height="24" rx="3" transform="rotate(-12 14 21)" fill="#3d8bf0"/><rect x="17" y="7" width="17" height="24" rx="3" transform="rotate(10 25 19)" fill="#ffd23f" stroke="#8a5300" stroke-width="1.5"/><path d="M25.5 13l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z" fill="#e5484d"/></svg>Album<span class="abadge" id="abadge" style="display:none"></span></button>
 </div></nav>
 <style>
 .login{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:20px;background:radial-gradient(110% 70% at 50% 18%,#127ab8 0,var(--n2) 35%,var(--n1) 80%);text-align:center}
@@ -285,6 +356,7 @@ shield:'<svg viewBox="0 0 64 64"><path d="M32 6l22 8v16c0 14-10 24-22 28C20 54 1
 shovel:'<svg viewBox="0 0 64 64"><g transform="rotate(35 32 32)"><rect x="29" y="4" width="6" height="34" rx="3" fill="#a06a35"/><rect x="23" y="2" width="18" height="6" rx="3" fill="#5c3a18"/><path d="M20 36h24v10c0 8-6 14-12 16-6-2-12-8-12-16z" fill="#9aa4b5"/><path d="M32 36h12v10c0 8-6 14-12 16z" fill="#d3dbe6"/></g></svg>',
 bolt:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#1e88d6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#8fd0ff" stroke-width="3"/><path d="M36 8L18 36h12l-4 20 20-30H34z" fill="#ffe14d" stroke="#fff6b0" stroke-width="2" stroke-linejoin="round"/></svg>'};
 const KEYS=Object.keys(SY);
+SY.chest='<svg viewBox="0 0 64 64"><rect x="8" y="28" width="48" height="26" rx="4" fill="#8a5a2b"/><path d="M8 30q24-24 48 0z" fill="#b07a3e"/><path d="M14 22q18-10 36 0" stroke="#d79b55" stroke-width="3" fill="none"/><rect x="8" y="27" width="48" height="5" fill="#ffd23f"/><rect x="28" y="27" width="8" height="13" rx="2" fill="#ffd23f"/><circle cx="32" cy="35" r="2" fill="#5c3a18"/><path d="M18 31v23M46 31v23" stroke="#5c3a18" stroke-width="2.5"/><path d="M8 54h48" stroke="#5c3a18" stroke-width="3"/><circle cx="52" cy="14" r="3" fill="#fff6b0"/><circle cx="12" cy="18" r="2" fill="#fff6b0"/></svg>';
 const ISL=[
 {n:'Kokosbucht',sky:['#7fd3ff','#d8f3ff'],sea:'#1e9bd7',sand:'#f4d68a',grass:'#5cc05a',wall:'#f7e2b5',roof:'#e5484d',acc:'#e5484d'},
 {n:'Vulkaninsel',sky:['#ff9a5a','#ffe0b0'],sea:'#1b6fa8',sand:'#8a6a5a',grass:'#6b8f3a',wall:'#d8c3a5',roof:'#7a2e1a',acc:'#ff7a2f'},
@@ -454,13 +526,13 @@ const cell=k=>'<div class="cell">'+SY[k]+'</div>';
 reels.forEach((r,i)=>r.firstElementChild.innerHTML=cell(['coin','bag','coin'][i]));
 $('icoCoin').innerHTML=SY.coin;$('icoBolt').innerHTML=SY.bolt;
 const x3=k=>'<span>'+SY[k]+SY[k]+SY[k]+'</span>';
-$('legend').innerHTML=[['coin','Münzregen'],['bag','Goldsack'],['bolt','+10 Spins'],['shield','Schild'],['cannon','Angriff'],['shovel','Schatzsuche']].map(([k,t])=>'<li>'+x3(k)+' '+t+'</li>').join('');
+$('legend').innerHTML=[['coin','Münzregen'],['bag','Goldsack'],['bolt','+10 Spins'],['shield','Schild'],['cannon','Angriff'],['shovel','Schatzsuche'],['chest','6 Karten (selten)']].map(([k,t])=>'<li>'+x3(k)+' '+t+'</li>').join('');
 
-const ODDS=[['none',36],['c2',20],['c3',10],['bag',5],['cannon',11],['shield',7],['shovel',7],['bolt',4]];
+const ODDS=[['none',35.5],['chest',0.5],['c2',20],['c3',10],['bag',5],['cannon',11],['shield',7],['shovel',7],['bolt',4]];
 function pick(){let r=Math.random()*100;for(const[k,w]of ODDS){if((r-=w)<0)return k}return 'none'}
 function faces(o){
   if(o==='c3')return['coin','coin','coin'];
-  if(['bag','cannon','shield','shovel','bolt'].includes(o))return[o,o,o];
+  if(['bag','cannon','shield','shovel','bolt','chest'].includes(o))return[o,o,o];
   if(o==='c2'){const f=['coin','coin',rnd(KEYS.slice(1))];return f.sort(()=>Math.random()-.5)}
   let f;do{f=[rnd(KEYS),rnd(KEYS),rnd(KEYS)]}while(f[0]===f[1]&&f[1]===f[2]||f.filter(x=>x==='coin').length>1);return f;
 }
@@ -495,6 +567,7 @@ function resolve(o,f){
   if(o==='bolt'){S.spins+=10*S.bet;fly(rbox,'spinPill',6,'bolt');setTimeout(()=>bump('spinPill'),700);hud();save();big('+'+10*S.bet+' Spins!');msg('Energie! <b>+'+10*S.bet+' Spins</b>')}
   if(o==='shield'){if(S.shields<3){S.shields++;fly(rbox,'shields',3,'shield');hud();save();msg('Neues <b>Schild</b> – du bist geschützt')}else{win(3000*m,rbox);msg('Schilde voll: <b>+'+fmt(3000*m)+'</b>')}}
   if(o==='cannon'){big('Angriff!');msg('<b>Kanonen!</b> Zeit für einen Angriff');setTimeout(attack,900)}
+  if(o==='chest'){big('Schatzkiste!');msg('<b>Drei Kisten!</b> 6 Karten warten auf dich');setTimeout(()=>openChest(6),900)}
   if(o==='shovel'){big('Schatzsuche!');msg('<b>Schaufeln!</b> Grab nach Schätzen');setTimeout(raid,900)}
   const sc=o==='shield'?0:f.filter(k=>k==='shield').length;
   if(sc){
@@ -505,7 +578,7 @@ function resolve(o,f){
     msg(o==='none'?t:$('msg').innerHTML+' · '+t);
   }
   if((o==='none'||o==='c2')&&Math.random()<.06)rivalHit();
-  if(auto&&o!=='cannon'&&o!=='shovel')setTimeout(spin,600);
+  if(auto&&o!=='cannon'&&o!=='shovel'&&o!=='chest')setTimeout(spin,600);
 }
 function rivalHit(){
   const who=rnd(RIV);
@@ -540,12 +613,115 @@ $('rows').onclick=e=>{
   }
 };
 
+// ===== Sammelkarten =====
+const LILY=[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+' 50 50)" d="M50 50q-11-24 0-40q11 16 0 40z"/>').join('');
+const SETS=[
+ {n:'Inselleben',bg:['#7fd3ff','#e8f8ff'],rw:[20,150000]},
+ {n:'Piratenschatz',bg:['#f4d68a','#fff6d8'],rw:[25,250000]},
+ {n:'Tiefsee',bg:['#1b6fa8','#62c8b8'],rw:[30,400000]},
+ {n:'Vulkaninsel',bg:['#ff8a4a','#ffe0b0'],rw:[40,600000]}];
+const CARDS=[
+ ['i1',0,'Kokosnuss',1,'Fällt manchmal ganz von allein vom Baum.','<circle cx="50" cy="58" r="26" fill="#7a4a22"/><circle cx="41" cy="49" r="7" fill="#a06a35"/><path d="M50 32c-10-14-26-12-34-4 12-2 22 0 34 4zM50 32c8-16 26-16 34-8-12-2-22 2-34 8z" fill="#3aa84a"/><circle cx="43" cy="57" r="3" fill="#3b220e"/><circle cx="55" cy="57" r="3" fill="#3b220e"/><circle cx="49" cy="67" r="3" fill="#3b220e"/>'],
+ ['i2',0,'Muschel',1,'Halt sie ans Ohr und du hörst das Meer.','<path d="M50 80L16 46a36 36 0 0 1 68 0z" fill="#ffb3a7"/><path d="M50 80L28 38M50 80L42 30M50 80L58 30M50 80L72 38" stroke="#e07a6a" stroke-width="3"/><path d="M40 78h20l-4 9H44z" fill="#e07a6a"/>'],
+ ['i3',0,'Seestern',1,'Hat fünf Arme und keine Eile.','<path d="M50 12L60 38 86 40 65 56 73 84 50 68 27 84 35 56 14 40 40 38Z" fill="#ff8a3d"/><g fill="#ffd0a8"><circle cx="50" cy="30" r="3"/><circle cx="68" cy="45" r="3"/><circle cx="32" cy="45" r="3"/><circle cx="40" cy="66" r="3"/><circle cx="60" cy="66" r="3"/></g>'],
+ ['i4',0,'Krabbe',2,'Läuft lieber seitwärts als geradeaus.','<path d="M28 54L16 40M72 54L84 40" stroke="#e5484d" stroke-width="5" stroke-linecap="round"/><circle cx="14" cy="34" r="9" fill="#e5484d"/><circle cx="86" cy="34" r="9" fill="#e5484d"/><path d="M30 70l-10 10M36 74l-6 12M70 70l10 10M64 74l6 12" stroke="#c23238" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="60" rx="24" ry="16" fill="#e5484d"/><path d="M42 46v-10M58 46v-10" stroke="#c23238" stroke-width="3"/><circle cx="42" cy="34" r="5" fill="#fff"/><circle cx="58" cy="34" r="5" fill="#fff"/><circle cx="42" cy="34" r="2.5" fill="#222"/><circle cx="58" cy="34" r="2.5" fill="#222"/>'],
+ ['i5',0,'Flaschenpost',2,'Wer sie wohl geschrieben hat?','<g transform="rotate(-30 50 50)"><rect x="38" y="30" width="24" height="46" rx="8" fill="#7fd3c4" opacity=".9"/><rect x="45" y="18" width="10" height="16" fill="#7fd3c4"/><rect x="44" y="13" width="12" height="7" rx="2" fill="#a06a35"/><rect x="43" y="42" width="14" height="22" rx="2" fill="#fff3d6"/><path d="M46 48h8M46 53h8M46 58h6" stroke="#a06a35" stroke-width="1.5"/></g>'],
+ ['i6',0,'Papagei',3,'Plappert jedes Geheimnis nach.','<ellipse cx="50" cy="58" rx="18" ry="26" fill="#e5484d"/><circle cx="50" cy="32" r="14" fill="#e5484d"/><path d="M58 30q14 2 10 15q-4-6-10-6z" fill="#ffd23f"/><circle cx="54" cy="28" r="4" fill="#fff"/><circle cx="55" cy="28" r="2" fill="#222"/><path d="M36 50q-8 18 6 30l8-20z" fill="#3d8bf0"/><path d="M44 80l-4 14 10-6 10 6-4-14z" fill="#3aa84a"/>'],
+ ['i7',0,'Schildkröte',3,'Schon hundert Jahre alt und kein bisschen müde.','<ellipse cx="20" cy="62" rx="10" ry="8" fill="#8bc34a"/><ellipse cx="34" cy="76" rx="7" ry="6" fill="#8bc34a"/><ellipse cx="68" cy="76" rx="7" ry="6" fill="#8bc34a"/><path d="M80 66l8 4-8 2z" fill="#8bc34a"/><path d="M26 72a26 26 0 0 1 56 0z" fill="#2f8f3a"/><path d="M42 54l12-7 12 7v12H42z" fill="none" stroke="#1d6b26" stroke-width="2.5"/><path d="M30 66h12M66 66h12" stroke="#1d6b26" stroke-width="2.5"/><circle cx="16" cy="60" r="2" fill="#222"/>'],
+ ['i8',0,'Palme',4,'Spendet Schatten und Kokosnüsse.','<circle cx="76" cy="24" r="12" fill="#ffd23f"/><ellipse cx="50" cy="90" rx="32" ry="6" fill="#f4d68a"/><path d="M48 90q-6-30 4-56" stroke="#8a5a2b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M52 34q-20-10-34 4q18-8 34-4zM52 34q20-12 36 2q-18-10-36-2z" fill="#2f8f3a"/><path d="M52 34q-6-20-26-22q18 6 26 22zM52 34q10-20 28-18q-18 4-28 18z" fill="#46b04f"/><circle cx="49" cy="37" r="4" fill="#7a4a22"/><circle cx="56" cy="37" r="4" fill="#7a4a22"/>'],
+ ['i9',0,'Delfin',5,'Der schnellste Schwimmer der Bucht.','<path d="M8 80q20-8 42 0t42 0" stroke="#fff" stroke-width="4" fill="none" opacity=".8"/><path d="M14 64q20-40 62-30q10 2 14 10l-10 2q-4-4-10-4q4 8-2 16q-4-8-12-10q-20 0-30 22z" fill="#3d8bf0"/><path d="M40 40l6-16 9 13z" fill="#2f6fd1"/><path d="M26 58q20-14 46-14" stroke="#bfe6ff" stroke-width="3" fill="none"/><circle cx="78" cy="42" r="2.5" fill="#fff"/>'],
+ ['p1',1,'Anker',1,'Hält jedes Schiff an seinem Platz.','<circle cx="50" cy="22" r="8" fill="none" stroke="#59606e" stroke-width="6"/><path d="M50 30v52M34 42h32" stroke="#59606e" stroke-width="7" stroke-linecap="round"/><path d="M20 62q4 22 30 22q26 0 30-22" stroke="#59606e" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M12 66l8-12 9 12zM71 66l9-12 8 12z" fill="#59606e"/>'],
+ ['p2',1,'Kompass',1,'Zeigt immer zum nächsten Schatz.','<rect x="45" y="12" width="10" height="10" rx="3" fill="#b8860b"/><circle cx="50" cy="54" r="32" fill="#b8860b"/><circle cx="50" cy="54" r="26" fill="#fff8e6"/><path d="M50 32l8 22-8 22-8-22z" fill="#2b2f3a"/><path d="M50 32l8 22H42z" fill="#e5484d"/><circle cx="50" cy="54" r="3.5" fill="#b8860b"/>'],
+ ['p3',1,'Fernrohr',2,'Land in Sicht!','<g transform="rotate(-25 50 50)"><rect x="12" y="44" width="30" height="16" rx="3" fill="#7a4a22"/><rect x="40" y="42" width="26" height="20" rx="3" fill="#b8860b"/><rect x="64" y="40" width="20" height="24" rx="3" fill="#7a4a22"/><rect x="82" y="37" width="7" height="30" rx="2" fill="#ffd23f"/><rect x="40" y="42" width="26" height="5" fill="#ffe680"/></g>'],
+ ['p4',1,'Schatzkarte',2,'X markiert die Stelle.','<path d="M12 22l25 6 25-6 26 6v58l-26-6-25 6-25-6z" fill="#f2dfae"/><path d="M37 28v58M62 22v58" stroke="#d8c08a" stroke-width="2"/><path d="M20 72q10-22 22-12t22-20" stroke="#a06a35" stroke-width="2.5" stroke-dasharray="4 4" fill="none"/><path d="M64 32l12 12M76 32L64 44" stroke="#e5484d" stroke-width="5" stroke-linecap="round"/>'],
+ ['p5',1,'Steuerrad',2,'Hart backbord, Kapitän!','<g stroke="#7a4a22" stroke-width="6" stroke-linecap="round"><path d="M50 10v80M10 50h80M22 22l56 56M78 22L22 78"/></g><circle cx="50" cy="50" r="26" fill="none" stroke="#a06a35" stroke-width="9"/><circle cx="50" cy="50" r="9" fill="#ffd23f"/>'],
+ ['p6',1,'Säbel',3,'Glänzt im Mondlicht.','<path d="M24 78Q40 30 84 14q-30 20-48 66z" fill="#e6ecf2"/><path d="M84 14q-30 20-48 66l-5-2q16-40 53-64z" fill="#9aa4b5"/><path d="M12 72l24 12" stroke="#b8860b" stroke-width="7" stroke-linecap="round"/><path d="M22 82l-7 9" stroke="#5c3a18" stroke-width="7" stroke-linecap="round"/>'],
+ ['p7',1,'Piratenflagge',3,'Alle Mann an Deck!','<rect x="16" y="10" width="5" height="82" fill="#7a4a22"/><path d="M21 14h62l-9 19 9 19H21z" fill="#1d2027"/><circle cx="50" cy="28" r="9" fill="#fff"/><rect x="45" y="34" width="10" height="5" rx="1" fill="#fff"/><circle cx="46" cy="27" r="2.5" fill="#1d2027"/><circle cx="54" cy="27" r="2.5" fill="#1d2027"/><path d="M36 42l28 6M64 42l-28 6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+ ['p8',1,'Schatztruhe',4,'Randvoll mit Dublonen.','<circle cx="32" cy="38" r="6" fill="#ffd23f"/><circle cx="46" cy="32" r="6" fill="#ffe680"/><circle cx="62" cy="34" r="6" fill="#ffd23f"/><rect x="16" y="46" width="68" height="36" rx="4" fill="#8a5a2b"/><path d="M16 46h68v-6q-34-10-68 0z" fill="#a06a35"/><rect x="16" y="44" width="68" height="6" fill="#ffd23f"/><rect x="44" y="44" width="12" height="18" rx="2" fill="#ffd23f"/><circle cx="50" cy="56" r="2.5" fill="#5c3a18"/><path d="M28 50v32M72 50v32" stroke="#5c3a18" stroke-width="3"/>'],
+ ['p9',1,'Goldkrone',5,'Die Krone des Piratenkönigs.','<path d="M16 72l-5-42 21 17 18-28 18 28 21-17-5 42z" fill="#ffd23f"/><path d="M50 19l18 28 21-17-5 42H50z" fill="#e0a800" opacity=".5"/><rect x="15" y="70" width="70" height="13" rx="3" fill="#e0a800"/><circle cx="50" cy="56" r="7" fill="#e5484d"/><circle cx="30" cy="62" r="4.5" fill="#3d8bf0"/><circle cx="70" cy="62" r="4.5" fill="#3aa84a"/><circle cx="11" cy="28" r="4" fill="#ffd23f"/><circle cx="50" cy="16" r="4" fill="#ffd23f"/><circle cx="89" cy="28" r="4" fill="#ffd23f"/>'],
+ ['t1',2,'Qualle',1,'Leuchtet nachts im Wasser.','<path d="M22 50a28 26 0 0 1 56 0z" fill="#d6a8ff"/><path d="M22 50q28 8 56 0" fill="#b57de8"/><path d="M28 52q-4 14 2 30M40 54q4 16-2 34M52 54q-4 16 2 34M64 54q4 14-2 30M74 52q-2 10 2 20" stroke="#d6a8ff" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="36" rx="6" ry="4" fill="#fff" opacity=".6"/>'],
+ ['t2',2,'Kugelfisch',1,'Bläst sich auf, wenn er sich erschreckt.','<g stroke="#e0a800" stroke-width="3" stroke-linecap="round"><path d="M48 18v-8M24 28l-6-6M72 28l6-6M18 52h-8M28 76l-6 6M68 78l6 6M48 86v8"/></g><path d="M74 52l16-12v24z" fill="#ffb020"/><circle cx="48" cy="52" r="28" fill="#ffd23f"/><path d="M26 62q22 18 44 0" fill="#fff3c4"/><circle cx="38" cy="44" r="6" fill="#fff"/><circle cx="37" cy="44" r="3" fill="#222"/><ellipse cx="26" cy="56" rx="4" ry="3" fill="#ff8a3d"/>'],
+ ['t3',2,'Seepferdchen',2,'Der Papa trägt die Babys aus.','<path d="M56 16q16 4 12 18l-10 2q6 8 4 20q-2 14-14 20q-10 6-6 14q4 6 10 2" stroke="#ff8a3d" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 28l12 3" stroke="#ff8a3d" stroke-width="7" stroke-linecap="round"/><path d="M50 22q-6 6-4 14M58 40q-8 4-8 12" stroke="#ffb27a" stroke-width="3" fill="none"/><circle cx="60" cy="24" r="2.5" fill="#222"/>'],
+ ['t4',2,'Koralle',2,'Ein ganzer Wald unter Wasser.','<ellipse cx="50" cy="88" rx="32" ry="5" fill="#f4d68a"/><g stroke="#ff5d8f" stroke-width="7" stroke-linecap="round" fill="none"><path d="M50 88V40M50 62L30 44M30 44V24M50 50l18-16M68 34V18M30 54L16 42M68 46l14-6"/></g><g fill="#ff9ec0"><circle cx="30" cy="22" r="4"/><circle cx="68" cy="16" r="4"/><circle cx="50" cy="38" r="4"/></g>'],
+ ['t5',2,'Oktopus',3,'Acht Arme, drei Herzen.','<g stroke="#9b59d0" stroke-width="8" fill="none" stroke-linecap="round"><path d="M32 54q-12 16-4 28M42 58q-6 18 0 28M58 58q6 18 0 28M68 54q12 16 4 28"/></g><ellipse cx="50" cy="40" rx="25" ry="23" fill="#b071e0"/><circle cx="42" cy="40" r="6" fill="#fff"/><circle cx="58" cy="40" r="6" fill="#fff"/><circle cx="43" cy="41" r="3" fill="#222"/><circle cx="59" cy="41" r="3" fill="#222"/><ellipse cx="40" cy="26" rx="7" ry="4" fill="#fff" opacity=".35"/>'],
+ ['t6',2,'Perle',3,'Wächst ganz langsam in der Muschel.','<path d="M16 52q34 40 68 0" fill="#e07a6a"/><path d="M84 52Q50 10 16 52" fill="#ffb3a7"/><path d="M16 52q34 22 68 0" fill="#ffd0c8"/><circle cx="50" cy="56" r="14" fill="#f4f1ea"/><circle cx="45" cy="51" r="4.5" fill="#fff"/><circle cx="50" cy="56" r="14" fill="none" stroke="#d8d2c4" stroke-width="2"/>'],
+ ['t7',2,'Taucherhelm',3,'Für die tiefsten Tauchgänge.','<rect x="24" y="72" width="52" height="14" rx="4" fill="#a06a35"/><circle cx="50" cy="46" r="30" fill="#c98a4b"/><circle cx="24" cy="46" r="6" fill="#7a4a22"/><circle cx="76" cy="46" r="6" fill="#7a4a22"/><circle cx="50" cy="46" r="17" fill="#8fd3ff" stroke="#7a4a22" stroke-width="5"/><path d="M41 40l9-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'],
+ ['t8',2,'Hai',4,'Hat ständig neue Zähne.','<path d="M38 40l10-24 13 24z" fill="#5a6274"/><path d="M6 60q32-28 76-10l12-12-2 22 2 18-12-10q-42 14-76-8z" fill="#7d8896"/><path d="M6 60q32 12 76 0q-42 14-76 0z" fill="#e6ecf2"/><circle cx="22" cy="55" r="2.5" fill="#222"/><path d="M14 63l4 3 4-3 4 3 4-3" stroke="#fff" stroke-width="1.5" fill="none"/>'],
+ ['t9',2,'Blauwal',5,'Das größte Tier der Welt.','<path d="M40 26q-2-12-8-16M40 26q2-12 8-16" stroke="#bfe6ff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M10 58q0-26 38-26q30 0 36 22l10-10-2 18 4 14-12-8q-10 16-40 16q-34 0-34-26z" fill="#2f6fd1"/><path d="M12 64q34 18 70-2q-30 26-70 2z" fill="#bfe6ff"/><circle cx="28" cy="52" r="3" fill="#fff"/><path d="M50 62q6 10 16 8" stroke="#1d4fa0" stroke-width="3" fill="none"/>'],
+ ['v1',3,'Lavastein',1,'Noch ein bisschen warm.','<path d="M16 72l8-32 26-12 28 10 8 32-22 12H32z" fill="#3a3f4a"/><path d="M24 40l26-12 28 10-26 8z" fill="#59606e"/><path d="M30 50l10 8-6 16M62 44l-6 16 14 8" stroke="#ff7a2f" stroke-width="3.5" fill="none" stroke-linecap="round"/>'],
+ ['v2',3,'Ananas',1,'Süß, saftig und stachelig.','<path d="M50 36l-14-26 12 12 2-16 4 16 12-12z" fill="#2f8f3a"/><ellipse cx="50" cy="62" rx="21" ry="27" fill="#ffb020"/><path d="M33 48l34 30M33 76l34-30M38 38l26 22M38 86l26-22" stroke="#c97a00" stroke-width="2"/>'],
+ ['v3',3,'Fackel',2,'Leuchtet den Weg zum Vulkan.','<path d="M44 44h12l-3 46h-6z" fill="#8a5a2b"/><rect x="39" y="40" width="22" height="9" rx="2" fill="#5c3a18"/><path d="M50 6q-22 20-6 34h12q16-14-6-34z" fill="#ff7a2f"/><path d="M50 16q-11 12-4 24h8q7-12-4-24z" fill="#ffe14d"/>'],
+ ['v4',3,'Tiki-Maske',2,'Bewacht das Dorf seit Ewigkeiten.','<path d="M26 22l-10-10M74 22l10-10" stroke="#3aa84a" stroke-width="6" stroke-linecap="round"/><rect x="26" y="14" width="48" height="76" rx="10" fill="#8a5a2b"/><rect x="26" y="14" width="48" height="10" rx="5" fill="#a06a35"/><path d="M32 36h14v9H32zM54 36h14v9H54z" fill="#ffd23f"/><path d="M50 46v10" stroke="#5c3a18" stroke-width="4"/><rect x="36" y="60" width="28" height="13" rx="3" fill="#5c3a18"/><path d="M41 62v9M47 62v9M53 62v9M59 62v9" stroke="#fff" stroke-width="2"/>'],
+ ['v5',3,'Trommel',3,'Ihr Rhythmus weckt den Vulkan.','<path d="M62 12l18 24M84 10l-8 28" stroke="#7a4a22" stroke-width="5" stroke-linecap="round"/><path d="M22 36v38q28 16 56 0V36z" fill="#c8261e"/><path d="M22 40l14 38M36 42l14 40M64 42l-14 40M78 40l-14 38" stroke="#ffd23f" stroke-width="2.5"/><ellipse cx="50" cy="36" rx="28" ry="10" fill="#f2dfae"/>'],
+ ['v6',3,'Feuerlilie',3,'Blüht nur am Rand des Kraters.','<path d="M50 56v36" stroke="#2f8f3a" stroke-width="5"/><g fill="#ff5d2a">'+LILY+'</g><circle cx="50" cy="50" r="8" fill="#ffd23f"/>'],
+ ['v7',3,'Vulkan',3,'Grummelt leise vor sich hin.','<circle cx="34" cy="20" r="7" fill="#9aa4b5"/><circle cx="64" cy="14" r="9" fill="#b9c2ce"/><path d="M10 88l26-50h28l26 50z" fill="#5c4033"/><path d="M64 38l26 50H62z" fill="#4a3329"/><path d="M36 38h28l-6 12q-8-6-16 0z" fill="#ff7a2f"/><path d="M44 38q-6-16 6-26q12 10 4 26z" fill="#ffb020"/><path d="M44 52q-4 14 2 24" stroke="#ff7a2f" stroke-width="4" fill="none"/>'],
+ ['v8',3,'Phönixfeder',4,'Glüht, ohne zu verbrennen.','<path d="M28 90Q40 40 78 10q-6 42-42 72z" fill="#ff7a2f"/><path d="M34 82Q46 44 72 20q-4 32-32 60z" fill="#ffd23f"/><path d="M28 90L74 16" stroke="#c8261e" stroke-width="2.5"/><circle cx="74" cy="12" r="4" fill="#fff6b0"/>'],
+ ['v9',3,'Drachenei',5,'Wer weiß, was daraus schlüpft …','<ellipse cx="50" cy="88" rx="26" ry="5" fill="#3a3f4a" opacity=".4"/><ellipse cx="50" cy="54" rx="26" ry="34" fill="#3aa84a"/><path d="M30 40q10 7 20 0t20 0M26 58q12 7 24 0t24 0M30 76q10 7 20 0t20 0" stroke="#ffd23f" stroke-width="3" fill="none"/><ellipse cx="41" cy="34" rx="6" ry="11" fill="#fff" opacity=".35"/>']
+].map(([id,s,n,st,d,a])=>({id,s,n,st,d,a}));
+const CBYID=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const RW=[45,28,16,8,3];
+function drawCard(){let r=Math.random()*100,st=1;for(let i=0;i<5;i++){if((r-=RW[i])<0){st=i+1;break}}const pool=CARDS.filter(c=>c.st===st);return rnd(pool)}
+const starRow=n=>'<div class="cst">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div>';
+function cardHTML(c,cnt,opt){
+  opt=opt||{};const own=cnt>0,set=SETS[c.s];
+  return '<div class="card r'+c.st+(own?'':' miss')+(opt.cls?' '+opt.cls:'')+'"'+(opt.style?' style="'+opt.style+'"':'')+' data-id="'+c.id+'">'
+   +'<div class="cart" style="background:linear-gradient(160deg,'+set.bg[0]+','+set.bg[1]+')"><svg viewBox="0 0 100 100" aria-hidden="true">'+c.a+'</svg>'+(own?'':'<span class="q">?</span>')+'</div>'
+   +'<div class="cname">'+(own?c.n:'???')+'</div>'+starRow(c.st)
+   +(own&&cnt>1&&!opt.noDup?'<span class="dup">×'+cnt+'</span>':'')+(opt.isNew?'<span class="newb">NEU</span>':'')+'</div>';
+}
+function setCount(si){return CARDS.filter(c=>c.s===si&&(S.cards||{})[c.id]>0).length}
+function updBadge(){const n=(S.newc||[]).length,b=$('abadge');if(!b)return;b.textContent=n>9?'9+':n;b.style.display=n?'':'none'}
+function renderAlbum(){
+  S.cards=S.cards||{};S.setDone=S.setDone||[];
+  const total=CARDS.filter(c=>S.cards[c.id]>0).length,nw=new Set(S.newc||[]);
+  $('aprog').style.width=total/CARDS.length*100+'%';$('atxt').textContent=total+'/'+CARDS.length+' Karten';
+  $('asets').innerHTML=SETS.map((st,si)=>{
+    const n=setCount(si),done=S.setDone.includes(si);
+    return '<div class="aset'+(done?' done':'')+'"><div class="ahead"><div><h3>'+st.n+'</h3><div class="abar"><i style="width:'+(n/9*100)+'%"></i></div></div>'
+     +'<div class="arw">'+(done?'<b>Geschafft!</b>':'<span>Belohnung</span>'+SY.bolt+'+'+st.rw[0]+' '+SY.coin+'+'+fmt(st.rw[1]*mult()))+'</div></div>'
+     +'<p class="acount">'+n+' von 9 Karten</p><div class="agrid">'+CARDS.filter(c=>c.s===si).map(c=>cardHTML(c,S.cards[c.id]||0,{isNew:nw.has(c.id)})).join('')+'</div></div>';
+  }).join('');
+}
+$('asets').onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=CBYID[el.dataset.id],n=(S.cards||{})[c.id]||0;
+  if(!n){open('<h2>Noch nicht gefunden</h2><div class="bigwrap">'+cardHTML(c,0,{cls:'cbig'})+'</div><p>Diese Karte aus dem Set „'+SETS[c.s].n+'“ fehlt dir noch. Drei Kisten auf den Walzen bringen 6 Karten.</p><button class="go" id="ok">OK</button>');}
+  else open('<div class="bigwrap">'+cardHTML(c,n,{cls:'cbig flipin',noDup:true})+'</div><p class="cdesc">'+c.d+'</p><p class="cmeta">Set „'+SETS[c.s].n+'“ · '+['Gewöhnlich','Gewöhnlich','Selten','Episch','Legendär'][c.st-1]+(n>1?' · '+n+'× gesammelt':'')+'</p><button class="go" id="ok">Schließen</button>');
+  $('ok').onclick=()=>mod.classList.remove('on');
+};
+const BIGCHEST='<svg viewBox="0 0 160 130" aria-hidden="true"><ellipse cx="80" cy="122" rx="62" ry="7" fill="rgba(0,0,0,.3)"/><g class="cbase"><rect x="18" y="58" width="124" height="62" rx="8" fill="#8a5a2b"/><rect x="18" y="58" width="124" height="12" fill="#6b4420"/><path d="M40 60v60M120 60v60" stroke="#5c3a18" stroke-width="6"/><rect x="18" y="110" width="124" height="10" rx="4" fill="#ffd23f"/><rect x="68" y="58" width="24" height="30" rx="4" fill="#ffd23f"/><circle cx="80" cy="72" r="5" fill="#5c3a18"/><path d="M80 72v8" stroke="#5c3a18" stroke-width="4"/></g><g class="clid"><path d="M18 62V46q0-34 62-34t62 34v16z" fill="#b07a3e"/><path d="M18 62V46q0-34 62-34" fill="none" stroke="#d79b55" stroke-width="5"/><path d="M40 62V22M120 62V22" stroke="#6b4420" stroke-width="6"/><rect x="14" y="56" width="132" height="10" rx="4" fill="#ffd23f"/></g></svg>';
+function openChest(n){
+  const pulls=[];for(let i=0;i<n;i++)pulls.push(drawCard());
+  S.cards=S.cards||{};S.newc=S.newc||[];S.setDone=S.setDone||[];
+  const fresh=new Set();
+  pulls.forEach(c=>{if(!(S.cards[c.id]>0)){fresh.add(c.id);if(!S.newc.includes(c.id))S.newc.push(c.id)}S.cards[c.id]=(S.cards[c.id]||0)+1});
+  const doneNow=[];SETS.forEach((st,si)=>{if(!S.setDone.includes(si)&&setCount(si)===9){S.setDone.push(si);doneNow.push(si)}});
+  save();updBadge();
+  open('<h2>Schatzkiste!</h2><p id="ctip">Tippe auf die Kiste, um sie zu öffnen</p><button class="bigchest" id="bc" aria-label="Kiste öffnen"><span class="glow"></span>'+BIGCHEST+'</button><div class="pulls" id="pulls"></div><div id="res"></div>',true);
+  let opened=false;
+  $('bc').onclick=()=>{
+    if(opened)return;opened=true;$('bc').classList.add('open');$('ctip').textContent=n+' Karten!';
+    setTimeout(()=>{
+      $('bc').classList.add('gone');
+      $('pulls').innerHTML=pulls.map((c,i)=>cardHTML(c,S.cards[c.id],{cls:'pcard',style:'animation-delay:'+(i*.28)+'s',isNew:fresh.has(c.id),noDup:true})).join('');
+      setTimeout(()=>{
+        let h='';
+        doneNow.forEach(si=>{const st=SETS[si],c=Math.round(st.rw[1]*mult());S.spins+=st.rw[0];S.coins+=c;h+='<div class="setdone">Set „'+st.n+'“ komplett!<span>'+SY.bolt+'+'+st.rw[0]+' Spins '+SY.coin+'+'+fmt(c)+'</span></div>'});
+        if(doneNow.length){save();hud()}
+        const nn=fresh.size;
+        $('res').innerHTML=h+'<p>'+(nn?'<b>'+nn+' neue Karte'+(nn>1?'n':'')+'</b> für dein Album!':'Diesmal nur Doppelte – weiter sammeln!')+'</p><div class="cbtns"><button class="go alt" id="toAlbum">Zum Album</button> <button class="go" id="ok">Weiter</button></div>';
+        $('ok').onclick=()=>close();
+        $('toAlbum').onclick=()=>{mod.classList.remove('on');tab('album')};
+        $('ok').focus();
+      },n*280+500);
+    },650);
+  };
+}
+
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
 $('spinBtn').onclick=spin;
 $('auto').onclick=()=>setAuto(!auto);
 $('bet').onclick=()=>{const nx=BETS.find(b=>b>S.bet&&b<=S.spins);if(!nx&&S.bet===1&&S.spins<2)toast('Für einen höheren Einsatz brauchst du mehr Spins');S.bet=nx||1;hud();save()};
-function tab(v){[['play','tPlay'],['build','tBuild'],['friends','tFriends']].forEach(([sec,b])=>{$(b).setAttribute('aria-selected',sec===v);$(sec).style.display=sec===v?(sec==='play'?'':'block'):'none'});if(v!=='play')setAuto(false);if(v==='build'){scene();rows()}if(v==='friends')renderFriends();scrollTo(0,0)}
-$('tPlay').onclick=()=>tab('play');$('tBuild').onclick=()=>tab('build');$('tFriends').onclick=()=>tab('friends');
+function tab(v){[['play','tPlay'],['build','tBuild'],['friends','tFriends'],['album','tAlbum']].forEach(([sec,b])=>{$(b).setAttribute('aria-selected',sec===v);$(sec).style.display=sec===v?(sec==='play'?'':'block'):'none'});if(v!=='play')setAuto(false);if(v==='build'){scene();rows()}if(v==='friends')renderFriends();if(v==='album'){renderAlbum();S.newc=[];save();updBadge()}scrollTo(0,0)}
+$('tPlay').onclick=()=>tab('play');$('tBuild').onclick=()=>tab('build');$('tFriends').onclick=()=>tab('friends');$('tAlbum').onclick=()=>tab('album');
 $('reset').onclick=()=>{open('<h2>Neu anfangen?</h2><p>Münzen, Gebäude und Inseln gehen verloren.</p><button class="go" id="ok">Zurücksetzen</button> <button class="go alt" id="no">Abbrechen</button>');$('no').onclick=()=>mod.classList.remove('on');$('ok').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=Object.assign(fresh(),{code:S.code,friends:S.friends});save();mod.classList.remove('on');hud();scene();rows()}};
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mod.classList.contains('on')&&$('play').style.display!=='none'&&e.target.tagName!=='BUTTON'){e.preventDefault();spin()}});
 
@@ -592,9 +768,9 @@ function raid(){
   });
 }
 
-function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):'',name:typeof d.name==='string'?d.name.slice(0,40):'',photo:typeof d.photo==='string'&&d.photo.startsWith('https://')?d.photo:''}}
+function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):'',name:typeof d.name==='string'?d.name.slice(0,40):'',photo:typeof d.photo==='string'&&d.photo.startsWith('https://')?d.photo:'',cards:(d.cards&&typeof d.cards==='object')?Object.fromEntries(Object.entries(d.cards).filter(([k,v])=>CBYID[k]).map(([k,v])=>[k,Math.max(0,Math.min(999,Math.floor(+v||0)))])):{},setDone:Array.isArray(d.setDone)?d.setDone.filter(x=>Number.isInteger(x)&&x>=0&&x<SETS.length):[]}}
 let pubT,lastPub='';
-function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};if(PROF){p.name=PROF.name;p.photo=PROF.photo}const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
+function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};if(PROF){p.name=PROF.name;p.photo=PROF.photo}p.cards=S.cards||{};p.setDone=S.setDone||[];const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
 function hit(to,o){if(DB&&ME)DB.collection('hits').add(Object.assign({to,from:ME,t:Date.now()},o)).catch(()=>{})}
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function claimCode(){
@@ -716,7 +892,7 @@ async function claimCodeFB(){
     USER={profiles:async ids=>{const out={};for(const id of [].concat(ids)){let d=FD[id];if(!d){try{const s=await DB.doc('players/'+id).get();d=s.exists?cleanP(s.data()):null}catch(e){}}out[id]={id,name:(d&&d.name)||'',avatarUrl:(d&&d.photo)||DEFAV}}return out}};
     try{const s=await DB.doc('players/'+ME).get();
       if(s.exists){const raw=s.data(),d=cleanP(raw);
-        if((+raw.upd||0)>(S.upd||0))Object.assign(S,{coins:d.coins,island:d.island,lv:d.lv,dmg:d.dmg,shields:d.shields});
+        if((+raw.upd||0)>(S.upd||0))Object.assign(S,{coins:d.coins,island:d.island,lv:d.lv,dmg:d.dmg,shields:d.shields,cards:d.cards,setDone:d.setDone});
         S.friends=[...new Set([...(S.friends||[]),...d.friends])];if(!S.code)S.code=d.code;
         hud();scene();rows();}
     }catch(e){}
@@ -725,7 +901,7 @@ async function claimCodeFB(){
 })();
 
 
-regen();hud();scene();rows();renderFriends();tick();setInterval(regen,1000);
+regen();hud();scene();rows();renderFriends();updBadge();tick();setInterval(regen,1000);
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
