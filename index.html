@@ -663,11 +663,10 @@ const FIREBASE_CONFIG={
 };
 const DEFAV='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#d9cfb8"/><circle cx="20" cy="15" r="7" fill="#a89f8c"/><path d="M6 38c2-9 8-13 14-13s12 4 14 13z" fill="#a89f8c"/></svg>');
 const lstat=t=>{$('lmsg').textContent=t};
-function fbErr(e){const c=(e&&e.code)||'';return {'auth/popup-closed-by-user':'Anmeldung abgebrochen.','auth/cancelled-popup-request':'Anmeldung abgebrochen.','auth/operation-not-allowed':'Facebook-Anmeldung ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method → Facebook).','auth/unauthorized-domain':'Diese Seite ist in Firebase noch nicht als autorisierte Domain eingetragen.','auth/account-exists-with-different-credential':'Diese E-Mail ist schon mit einer anderen Anmeldeart verknüpft.','auth/invalid-api-key':'Der Firebase-API-Key stimmt nicht.','auth/network-request-failed':'Keine Internetverbindung.'}[c]||('Anmeldung fehlgeschlagen: '+(c||'unbekannter Fehler'))}
+function fbErr(e){const c=(e&&e.code)||'';return {'auth/popup-closed-by-user':'Anmeldung abgebrochen.','auth/cancelled-popup-request':'Anmeldung abgebrochen.','auth/operation-not-allowed':'Facebook-Anmeldung ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method → Facebook).','auth/unauthorized-domain':'Diese Seite ist in Firebase noch nicht als autorisierte Domain eingetragen.','auth/account-exists-with-different-credential':'Diese E-Mail ist schon mit einer anderen Anmeldeart verknüpft.','auth/invalid-api-key':'Der Firebase-API-Key stimmt nicht.','auth/network-request-failed':'Keine Internetverbindung.','auth/popup-blocked':'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite (Symbol rechts in der Adressleiste) und tippe nochmal auf den Knopf.','auth/web-storage-unsupported':'Dein Browser blockiert Cookies für die Anmeldung. Erlaube Cookies oder nutze einen anderen Browser.'}[c]||('Anmeldung fehlgeschlagen: '+(c||'unbekannter Fehler'))}
 async function fbLogin(){
   try{lstat('Anmeldung läuft …');const pr=new firebase.auth.FacebookAuthProvider();
-    try{await firebase.auth().signInWithPopup(pr)}
-    catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await firebase.auth().signInWithRedirect(pr);else throw e}
+    await firebase.auth().signInWithPopup(pr);lstat('Angemeldet – das Spiel startet …');
   }catch(e){lstat(fbErr(e))}
 }
 async function claimCodeFB(){
