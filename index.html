@@ -121,7 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     </div>
   </div>
   <div class="energy"><div class="bar"><i id="ebar"></i></div><span id="timer"></span></div>
-  <div class="pay"><h3>Gewinne</h3><ul id="legend"></ul><p class="pnote">Jedes einzelne Schild füllt den Sammler: 3 Teile ergeben 1 Schild. Drei Kisten kommen nur in etwa 1 von 200 Spins – darin stecken 6 Sammelkarten fürs Album.</p></div>
+  <div class="pay"><h3>Gewinne</h3><ul id="legend"></ul><p class="pnote">Hohe Einsätze werden freigeschaltet: ×10 ab 200 Spins, ×20 ab 600, ×50 ab 1.300. Jedes einzelne Schild füllt den Sammler: 3 Teile ergeben 1 Schild. Drei Kisten kommen nur in etwa 1 von 200 Spins – darin stecken 6 Sammelkarten fürs Album.</p></div>
 </section>
 
 <style>
@@ -486,10 +486,11 @@ function scene(){$('scene').innerHTML=sceneSVG(th(),S.lv,S.dmg,'h')}
 
 let shown=S.coins;
 function tick(){shown+=(S.coins-shown)*.15;if(Math.abs(S.coins-shown)<1)shown=S.coins;$('coins').textContent=fmt(shown);requestAnimationFrame(tick)}
-const BETS=[1,2,5];
-function fitBet(){const o=S.bet;while(S.bet>1&&S.spins<S.bet)S.bet=BETS[Math.max(0,BETS.indexOf(S.bet)-1)];return S.bet!==o}
+const BETS=[1,2,5,10,20,50],BMIN={10:200,20:600,50:1300};
+const betOk=b=>S.spins>=Math.max(b,BMIN[b]||0);
+function fitBet(){const o=S.bet;if(!BETS.includes(S.bet))S.bet=1;while(S.bet>1&&!betOk(S.bet))S.bet=BETS[Math.max(0,BETS.indexOf(S.bet)-1)];return S.bet!==o}
 function hud(){
-  if(fitBet())toast('Nicht genug Spins – Einsatz auf ×'+S.bet+' gesenkt');
+  if(fitBet())toast('Zu wenig Spins – Einsatz auf ×'+S.bet+' gesenkt');
   S.sp=S.sp||0;let sh='';for(let i=0;i<3;i++)sh+=i<S.shields?'<span>'+SY.shield+'</span>':i===S.shields&&S.sp>0?'<span class="part" style="--c:'+Math.round(100-S.sp/3*100)+'%">'+SY.shield+SY.shield+'</span>':'<span class="off">'+SY.shield+'</span>';
   $('shields').innerHTML=sh;
   const sum=S.lv.reduce((a,b)=>a+b,0);
@@ -528,7 +529,7 @@ $('icoCoin').innerHTML=SY.coin;$('icoBolt').innerHTML=SY.bolt;
 const x3=k=>'<span>'+SY[k]+SY[k]+SY[k]+'</span>';
 $('legend').innerHTML=[['coin','Münzregen'],['bag','Goldsack'],['bolt','+10 Spins'],['shield','Schild'],['cannon','Angriff'],['shovel','Schatzsuche'],['chest','6 Karten (selten)']].map(([k,t])=>'<li>'+x3(k)+' '+t+'</li>').join('');
 
-const ODDS=[['none',35.5],['chest',0.5],['c2',20],['c3',10],['bag',5],['cannon',11],['shield',7],['shovel',7],['bolt',4]];
+const ODDS=[['none',37],['chest',0.5],['c2',20],['c3',10],['bag',5],['cannon',11],['shield',7],['shovel',7],['bolt',2.5]];
 function pick(){let r=Math.random()*100;for(const[k,w]of ODDS){if((r-=w)<0)return k}return 'none'}
 function faces(o){
   if(o==='c3')return['coin','coin','coin'];
@@ -719,7 +720,7 @@ function openChest(n){
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
 $('spinBtn').onclick=spin;
 $('auto').onclick=()=>setAuto(!auto);
-$('bet').onclick=()=>{const nx=BETS.find(b=>b>S.bet&&b<=S.spins);if(!nx&&S.bet===1&&S.spins<2)toast('Für einen höheren Einsatz brauchst du mehr Spins');S.bet=nx||1;hud();save()};
+$('bet').onclick=()=>{const nx=BETS.find(b=>b>S.bet&&betOk(b));if(!nx){const lk=BETS.find(b=>b>S.bet);if(lk)toast('×'+lk+' gibt es erst ab '+Math.max(lk,BMIN[lk]||0)+' Spins');}S.bet=nx||1;hud();save()};
 function tab(v){[['play','tPlay'],['build','tBuild'],['friends','tFriends'],['album','tAlbum']].forEach(([sec,b])=>{$(b).setAttribute('aria-selected',sec===v);$(sec).style.display=sec===v?(sec==='play'?'':'block'):'none'});if(v!=='play')setAuto(false);if(v==='build'){scene();rows()}if(v==='friends')renderFriends();if(v==='album'){renderAlbum();S.newc=[];save();updBadge()}scrollTo(0,0)}
 $('tPlay').onclick=()=>tab('play');$('tBuild').onclick=()=>tab('build');$('tFriends').onclick=()=>tab('friends');$('tAlbum').onclick=()=>tab('album');
 $('reset').onclick=()=>{open('<h2>Neu anfangen?</h2><p>Münzen, Gebäude und Inseln gehen verloren.</p><button class="go" id="ok">Zurücksetzen</button> <button class="go alt" id="no">Abbrechen</button>');$('no').onclick=()=>mod.classList.remove('on');$('ok').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=Object.assign(fresh(),{code:S.code,friends:S.friends});save();mod.classList.remove('on');hud();scene();rows()}};
