@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glücksinsel</title>
+<meta name="claude:search" content="Glücksinsel ist ein Slot-Spiel im Browser im Stil von Coin Master: Man dreht eine leuchtende Spielhallen-Slotmaschine mit blinkenden Lichtern, sammelt Münzen und baut auf einer eigenen Bauen-Seite eine Insel mit Leuchtturm, Hütte, Statue, Burg und Schiff aus. Freunde lädt man mit einem sechsstelligen Code ein; drei Kanonen starten einen Angriff direkt auf die Gebäude der Insel eines Freundes, drei Schaufeln eine Schatzsuche dort, Schilde wehren Angriffe ab. Nachtblauer Ozean mit goldenen Lichtstrahlen, rote Maschine mit Goldrahmen, Navigationsleiste unten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lautes, glänzendes Handyspiel – Belohnung, Lichter, Tempo
+   IDEA: eine Spielhallen-Slotmaschine mit Glühbirnen-Rahmen; die Insel ist eine eigene Baustelle
+   PICTURE: Drehen = die Maschine im Lichtkegel; Bauen = Inselpostkarte im Goldrahmen
+   COLOUR and TYPE: Nachtozean, Kirschrot, Münzgold; Lilita One + Nunito
+   LAYOUT: Handy-Spalte, Leiste oben, Inhalt, feste Navigation unten */
+:root{color-scheme:light dark;--n1:#03182f;--n2:#0a4a78;--red:#d8261c;--red2:#7d0f0a;--gold:#ffd23f;--gold2:#e09a00;--cream:#fff8e6;--ink:#1d1a16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--n1)}
+body{margin:0;min-height:100vh;background:radial-gradient(110% 70% at 50% 18%,#127ab8 0,var(--n2) 35%,var(--n1) 80%);color:#fff;font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,button{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;letter-spacing:.3px}
+button{cursor:pointer;border:0;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.app{max-width:470px;margin:0 auto;padding:10px 12px 110px;position:relative}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.rays{position:fixed;left:50%;top:30%;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:repeating-conic-gradient(from 0deg,rgba(255,220,120,.09) 0 8deg,transparent 8deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 60%);mask:radial-gradient(circle,#000 0,transparent 60%);animation:rot 60s linear infinite;pointer-events:none;z-index:0}
+@keyframes rot{to{transform:rotate(1turn)}}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 78% 9%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 34%,#fff,transparent),radial-gradient(1px 1px at 30% 6%,#fff,transparent),radial-gradient(1px 1px at 60% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 6% 52%,#fff,transparent);opacity:.7}
+</style>
+<div class="rays"></div><div class="stars"></div>
+<div class="app">
+
+<style>
+.top{display:flex;gap:6px;align-items:center;justify-content:space-between;position:relative;z-index:2}
+.pill{display:flex;align-items:center;gap:6px;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.35));border:2px solid rgba(255,210,63,.5);border-radius:999px;padding:3px 12px 3px 3px;font-size:19px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.pill svg{width:32px;height:32px;flex:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.pill.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.15)}}
+.shields{display:flex;gap:0;padding:3px 6px}
+.shields svg{width:26px;height:26px}
+.shields span{display:flex;position:relative}
+.shields .off,.shields .part svg:first-child{opacity:.22;filter:grayscale(1)}
+.shields .part svg:last-child{position:absolute;left:0;top:0;clip-path:inset(var(--c) 0 0 0);transition:clip-path .4s}
+</style>
+<div class="top">
+  <div class="pill" id="coinPill"><span id="icoCoin"></span><span class="num" id="coins">0</span></div>
+  <div class="pill shields" id="shields" aria-label="Schilde"></div>
+  <div class="pill" id="spinPill"><span id="icoBolt"></span><span class="num" id="spins">50</span></div>
+</div>
+
+<style>
+#play{position:relative;z-index:1}
+.sign{text-align:center;margin:14px 0 10px}
+.sign h1{margin:0;font-size:clamp(40px,12vw,54px);line-height:1;color:var(--gold);-webkit-text-stroke:2px #8a4a00;text-shadow:0 4px 0 #8a4a00,0 8px 18px rgba(0,0,0,.5),0 0 30px rgba(255,210,63,.45);transform:rotate(-2deg)}
+.sign p{margin:6px 0 0;font-size:14px;opacity:.9}
+.sign p b{color:var(--gold)}
+.marq{position:relative;border-radius:30px;padding:12px;background:linear-gradient(#ffe27a,#d18a00);box-shadow:0 10px 0 #7a4a00,0 24px 40px rgba(0,0,0,.55),0 0 60px rgba(255,190,40,.25)}
+.marq::before{content:"";position:absolute;inset:3px;border-radius:27px;background:radial-gradient(circle at 25% 50%,#fffbe0 3.2px,rgba(255,250,200,.4) 4.5px,transparent 5.5px),radial-gradient(circle at 75% 50%,#ff6a2a 3.2px,transparent 4.6px);background-size:22px 22px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;padding:4px;animation:blink .7s steps(1) infinite}
+.marq.fast::before{animation-duration:.18s}
+@keyframes blink{50%{background-position:11px 0}}
+.mach{position:relative;background:linear-gradient(170deg,#ff4a3a,var(--red) 30%,var(--red2));border-radius:20px;padding:14px;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -6px 0 rgba(0,0,0,.25)}
+.lcd{background:linear-gradient(#0d1b2a,#13314d);border:3px solid #4a0a06;border-radius:12px;text-align:center;min-height:42px;display:grid;place-items:center;font-size:16px;padding:6px 10px;margin-bottom:10px;box-shadow:inset 0 3px 8px rgba(0,0,0,.6);color:#bfe6ff}
+.lcd b{color:var(--gold)}
+.reels{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:linear-gradient(#cfd6e0,#7d8896);padding:7px;border-radius:16px;box-shadow:inset 0 2px 0 #fff,0 3px 0 #4a0a06}
+.reel{height:104px;overflow:hidden;background:var(--cream);border-radius:10px;position:relative}
+.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 28%,transparent 72%,rgba(0,0,0,.35));pointer-events:none}
+.strip{will-change:transform}
+.cell{height:104px;display:grid;place-items:center}
+.cell svg{width:74px;height:74px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.reel.win{box-shadow:0 0 0 4px var(--gold),0 0 22px 4px var(--gold)}
+.reel.win .cell svg{animation:pop .5s .1s}
+@keyframes pop{50%{transform:scale(1.18)}}
+.line{position:absolute;left:-6px;right:-6px;top:50%;height:0;border-top:3px dashed rgba(255,210,63,.55);pointer-events:none}
+.bigwin{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.3);font:400 clamp(34px,10vw,46px) "Lilita One";color:var(--gold);-webkit-text-stroke:2px #8a4a00;text-shadow:0 4px 0 #8a4a00,0 0 30px #ffb300;white-space:nowrap;opacity:0;pointer-events:none;z-index:3}
+.bigwin.on{animation:bw 1.6s ease-out}
+@keyframes bw{15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(-4deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1) rotate(-3deg)}}
+.ctrl{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:14px}
+.small{min-height:52px;border-radius:16px;background:linear-gradient(#3a1410,#1e0806);border:2px solid rgba(255,210,63,.5);font-size:17px;padding:0 6px;line-height:1.05;box-shadow:0 4px 0 #2a0503}
+.small span{display:block;font:800 11px Nunito;opacity:.75}
+.small[aria-pressed=true]{background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-color:#fff6b0}
+.spin{width:124px;height:124px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff1a8,var(--gold) 40%,var(--gold2) 75%,#a86500);color:var(--red2);font-size:32px;border:5px solid #fff6b0;box-shadow:0 8px 0 #8a5300,0 14px 22px rgba(0,0,0,.45),0 0 0 6px rgba(255,210,63,.25);transition:transform .08s,box-shadow .08s;text-shadow:0 2px 0 rgba(255,255,255,.5)}
+.spin:active{transform:translateY(5px);box-shadow:0 3px 0 #8a5300,0 6px 10px rgba(0,0,0,.45)}
+.spin:disabled{filter:saturate(.5) brightness(.85)}
+.spin:not(:disabled){animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 8px 0 #8a5300,0 14px 22px rgba(0,0,0,.45),0 0 0 12px rgba(255,210,63,.15)}}
+.energy{margin-top:14px;display:flex;align-items:center;gap:8px;font-size:13px}
+.bar{flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,.45);overflow:hidden;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.bar i{display:block;height:100%;background:linear-gradient(#ffe680,var(--gold2));border-radius:7px;transition:width .3s}
+.pay{margin-top:22px;background:rgba(0,10,25,.45);border:2px solid rgba(255,255,255,.1);border-radius:20px;padding:12px 14px}
+.pay h3{margin:0 0 8px;font-size:18px;color:var(--gold)}
+.pay ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:14px}
+.pnote{margin:10px 0 0;font-size:13px;opacity:.8}
+.pay li{display:flex;align-items:center;gap:6px}
+.pay li span{display:flex;flex:none}
+.pay svg{width:20px;height:20px;margin-right:-5px}
+</style>
+<section id="play">
+  <div class="sign"><h1>Glücksinsel</h1><p id="islInfo">Insel 1 · <b>Kokosbucht</b></p></div>
+  <div class="marq" id="marq">
+    <div class="mach">
+      <div class="lcd" id="msg">Dreh das Rad – drei Gleiche gewinnen!</div>
+      <div class="reels"><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="line"></div></div>
+      <div class="bigwin" id="bigwin">Großer Gewinn!</div>
+      <div class="ctrl">
+        <button class="small" id="bet"><span>Einsatz</span>×1</button>
+        <button class="spin" id="spinBtn">DREH!</button>
+        <button class="small" id="auto" aria-pressed="false"><span>Automatisch</span>Auto</button>
+      </div>
+    </div>
+  </div>
+  <div class="energy"><div class="bar"><i id="ebar"></i></div><span id="timer"></span></div>
+  <div class="pay"><h3>Gewinne</h3><ul id="legend"></ul><p class="pnote">Jedes einzelne Schild füllt den Sammler: 3 Teile ergeben 1 Schild.</p></div>
+</section>
+
+<style>
+#build{display:none;position:relative;z-index:1}
+.bh{display:flex;align-items:end;justify-content:space-between;margin:16px 0 10px;gap:10px}
+.bh h2{margin:0;font-size:32px;line-height:1;color:var(--gold);text-shadow:0 3px 0 #8a4a00}
+.bh p{margin:4px 0 0;font-size:14px;opacity:.9}
+.lvl{font:400 15px "Lilita One";background:rgba(0,0,0,.4);border-radius:12px;padding:6px 10px;white-space:nowrap}
+.frame{position:relative;margin:0 -12px;padding:5px 0;background:linear-gradient(#ffe27a,#d18a00);box-shadow:0 6px 0 #7a4a00,0 16px 28px rgba(0,0,0,.45)}
+@media(min-width:480px){.frame{margin:0;padding:6px;border-radius:24px}.frame .scene{border-radius:18px}}
+.scene{position:relative;aspect-ratio:400/240;overflow:hidden}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .wv{animation:wv linear infinite;will-change:transform}
+@keyframes wv{to{transform:translateX(var(--p))}}
+.cl{animation:cl linear infinite;will-change:transform}
+@keyframes cl{from{transform:translateX(-60px)}to{transform:translateX(460px)}}
+.foam{animation:fm 3.2s ease-in-out infinite}
+.spk{animation:fm 2.4s ease-in-out infinite}
+@keyframes fm{50%{opacity:.15}}
+.bob{animation:bob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{50%{transform:translateY(1.5px) rotate(1.4deg)}}
+.sway{animation:sw 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sw{50%{transform:rotate(3.5deg)}}
+.row>svg .bob{animation:none}
+.prog{margin:16px 0 14px;display:flex;align-items:center;gap:10px;font-size:14px}
+.prog .bar i{background:linear-gradient(#8ef08a,#2fa84f)}
+.spots{position:absolute;inset:0;pointer-events:none}
+.spot{position:absolute;transform:translate(-50%,-20%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto}
+.spot .pips{gap:1px;margin:0;background:rgba(0,0,0,.45);border-radius:8px;padding:2px 4px}
+.spot .pips i{width:10px;height:10px}
+.spot .buy{min-height:40px;min-width:0;padding:0 8px 0 5px;font-size:clamp(13px,3.6vw,16px);border-radius:12px;box-shadow:0 3px 0 #17652f,0 4px 8px rgba(0,0,0,.3);gap:3px;border:2px solid rgba(255,255,255,.6)}
+.spot .buy svg{width:clamp(15px,4vw,20px);height:clamp(15px,4vw,20px)}
+.spot .buy.rep{box-shadow:0 3px 0 #8f4a08,0 4px 8px rgba(0,0,0,.3)}
+.spot .buy:disabled{box-shadow:0 3px 0 #6d6862;opacity:.92}
+.spot .max{font:400 14px "Lilita One";background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-radius:10px;padding:3px 9px;border:2px solid #fff6b0;box-shadow:0 3px 0 #8a5300}
+.tip{font-size:14px;opacity:.85;margin:0}
+.row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:12px;align-items:center;background:linear-gradient(var(--cream),#f3e6c4);color:var(--ink);border-radius:20px;padding:8px 10px;margin-bottom:10px;box-shadow:0 5px 0 rgba(0,0,0,.3);border:2px solid #fff}
+.row>svg{width:68px;height:68px;padding:2px;background:linear-gradient(#bfe6ff,#e6f6ff);border-radius:14px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06)}
+.row h3{margin:0;font-size:20px}
+.pips{display:flex;gap:4px;margin-top:5px}
+.pips i{width:18px;height:18px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:#d9cfb8}
+.pips i.on{background:var(--gold2)}
+.row .note{font-size:13px;color:#b3261e;font-weight:800}
+.buy{min-height:50px;min-width:100px;border-radius:15px;background:linear-gradient(#4fd06c,#25954a);color:#fff;font-size:18px;padding:0 10px;box-shadow:0 5px 0 #17652f;display:flex;align-items:center;gap:4px;justify-content:center;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.buy svg{width:22px;height:22px}
+.buy.rep{background:linear-gradient(#ffa64a,#e0700f);box-shadow:0 5px 0 #8f4a08}
+.buy:disabled{background:#a8a29a;box-shadow:0 5px 0 #6d6862;cursor:not-allowed}
+.done{font:400 17px "Lilita One";color:#25954a;padding:0 8px}
+.reset{display:block;margin:16px auto 0;background:none;font:600 13px Nunito;opacity:.7;text-decoration:underline;min-height:44px}
+</style>
+<section id="build">
+  <div class="bh"><div><h2 id="islName">Kokosbucht</h2><p>Dein Dorf</p></div><span class="lvl" id="islLvl">Insel 1</span></div>
+  <div class="frame"><div class="scene"><svg id="scene" viewBox="0 26 400 240" role="img" aria-label="Deine Insel mit Gebäuden"></svg><div class="spots" id="rows"></div></div></div>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0/25</span></div>
+  <p class="tip">Tippe auf den Preis unter einem Gebäude, um es auszubauen. Orange heißt: beschädigt, erst reparieren.</p>
+  <button class="reset" id="reset">Spielstand zurücksetzen</button>
+</section>
+
+<style>
+#friends{display:none;position:relative;z-index:1}
+.fcard{background:rgba(0,10,25,.5);border:2px solid rgba(255,210,63,.4);border-radius:22px;padding:16px;margin-bottom:14px;text-align:center}
+.lab{display:block;margin:0 0 6px;font-size:14px;opacity:.9}
+.code{font:400 clamp(38px,12vw,52px)/1.1 "Lilita One";letter-spacing:6px;color:var(--gold);text-shadow:0 3px 0 #8a4a00;margin-bottom:10px}
+.frow2{display:flex;gap:8px}
+.frow2 input{flex:1;min-height:54px;border-radius:16px;border:3px solid var(--gold);background:var(--cream);color:var(--ink);font:400 22px "Lilita One";letter-spacing:4px;text-align:center;text-transform:uppercase;padding:0 10px}
+.frow2 input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.frow2 .go{margin:0;padding:0 16px;font-size:18px}
+.fmsg{min-height:20px;margin:10px 0 0;font-size:14px}
+.fh{margin:6px 0 10px;font-size:22px;color:var(--gold)}
+.frow{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;gap:12px;align-items:center;background:linear-gradient(var(--cream),#f3e6c4);color:var(--ink);border-radius:18px;padding:10px 12px;margin-bottom:10px;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.frow img{width:48px;height:48px;border-radius:50%;background:#d9cfb8;border:2px solid #fff}
+.frow h3{margin:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow p{margin:0;font-size:13px;opacity:.8}
+.fx{width:44px;height:44px;border-radius:50%;background:#e9dcbc;color:#7d0f0a;font-size:24px}
+.empty,.fstate{font-size:14px;opacity:.85;text-align:center}
+</style>
+<section id="friends">
+  <div class="bh"><div><h2>Freunde</h2><p>Greift eure Inseln an und grabt bei euch nach Schätzen</p></div></div>
+  <div class="fcard"><span class="lab">Dein Einladungscode</span><div class="code" id="myCode">…</div><button class="go" id="copy">Code kopieren</button></div>
+  <form class="fcard" id="fform"><label class="lab" for="fcode">Code von einem Freund eingeben</label><div class="frow2"><input id="fcode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"><button class="go" type="submit">Hinzufügen</button></div><p class="fmsg" id="fmsg" role="status"></p></form>
+  <h3 class="fh">Deine Freunde</h3>
+  <div id="flist"></div>
+  <p class="fstate" id="fstate"></p>
+</section>
+</div>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(2,12,26,.9) 30%)}
+.nav div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(446px,100%)}
+.nav button{min-height:62px;border-radius:20px;background:linear-gradient(#24476e,#132a45);border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;gap:6px;font-size:clamp(15px,4.4vw,19px);padding:0 4px;box-shadow:0 5px 0 #08172a}
+.nav button svg{width:30px;height:30px;flex:none}
+@media(max-width:380px){.nav button{flex-direction:column;gap:0;font-size:14px}}
+.nav button[aria-selected=true]{background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-color:#fff6b0;box-shadow:0 5px 0 #8a5300}
+.toast{position:fixed;left:50%;top:60px;z-index:6;transform:translate(-50%,-10px);background:rgba(6,20,40,.94);border:2px solid var(--gold);border-radius:16px;padding:10px 16px;font-size:15px;width:max-content;max-width:min(92vw,420px);text-align:center;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.fly{position:fixed;width:30px;height:30px;z-index:7;pointer-events:none}
+.fly svg{width:100%;height:100%}
+.mod{position:fixed;inset:0;background:rgba(2,10,22,.78);display:none;place-items:center;padding:16px;z-index:8;backdrop-filter:blur(3px)}
+.mod.on{display:grid}
+.box{width:min(420px,100%);background:linear-gradient(#1c78b8,#08345e);border:4px solid var(--gold);border-radius:26px;padding:20px 18px;text-align:center;box-shadow:0 0 0 6px rgba(255,210,63,.2),0 24px 50px rgba(0,0,0,.6);animation:in .3s ease-out}
+@keyframes in{from{transform:scale(.85);opacity:0}}
+.box h2{font-size:32px;margin:0 0 4px;color:var(--gold);text-shadow:0 3px 0 #8a4a00}
+.box p{margin:0 0 12px}
+.picks{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin:12px 0}
+.pick{background:linear-gradient(var(--cream),#f0dfb5);border-radius:18px;padding:6px;color:var(--ink);min-height:100px;display:grid;place-items:center;font-size:17px;box-shadow:0 5px 0 rgba(0,0,0,.35);border:2px solid #fff}
+.pick svg{width:100%;height:78px}
+.pick:disabled{cursor:default}
+.pick.hit{background:linear-gradient(#fff1a8,#ffc93d)}
+.box.wide{width:min(560px,100%);padding:16px 12px}
+.mscene{position:relative;aspect-ratio:400/240;border-radius:16px;overflow:hidden;margin:6px 0 12px;border:3px solid var(--gold)}
+.mscene>svg{position:absolute;inset:0;width:100%;height:100%}
+.aim{position:absolute;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;background:rgba(216,38,28,.88);border:3px solid #fff;display:grid;place-items:center;pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.4);animation:aim 1.1s ease-in-out infinite}
+.aim svg{width:30px;height:30px}
+.aim.boom{background:#ffb020;animation:none;transform:translate(-50%,-50%) scale(1.25)}
+@keyframes aim{50%{transform:translate(-50%,-50%) scale(1.12)}}
+.dig{position:absolute;transform:translate(-50%,-50%);min-width:50px;height:50px;border-radius:25px;background:radial-gradient(circle at 50% 35%,#f6d58e,#c99a4a);border:3px solid #fff;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 8px;pointer-events:auto;box-shadow:0 4px 10px rgba(0,0,0,.35);color:var(--ink);font-size:16px;white-space:nowrap}
+.dig svg{width:24px;height:24px}
+.dig.open{background:linear-gradient(#fff1a8,#ffc93d);flex-direction:column;gap:0;width:58px;height:58px;border-radius:50%;padding:0;font-size:12px;line-height:1}
+.dig.open svg{width:22px;height:22px}
+.go{min-height:54px;padding:0 30px;border-radius:18px;background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);font-size:22px;box-shadow:0 5px 0 #8a5300;margin-top:6px}
+.go.alt{background:#fff;box-shadow:0 5px 0 #999}
+.big{font:400 38px "Lilita One";color:var(--gold);display:flex;align-items:center;justify-content:center;gap:8px;text-shadow:0 3px 0 #8a4a00}
+.big svg{width:40px;height:40px}
+</style>
+<nav class="nav"><div role="tablist">
+  <button role="tab" id="tPlay" aria-selected="true"><svg viewBox="0 0 40 40"><rect x="5" y="8" width="26" height="26" rx="6" fill="#d8261c"/><rect x="9" y="14" width="18" height="12" rx="3" fill="#fff8e6"/><circle cx="14" cy="20" r="2.5" fill="#e09a00"/><circle cx="22" cy="20" r="2.5" fill="#e09a00"/><path d="M33 12v14" stroke="#7d8896" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="10" r="4" fill="#ffd23f" stroke="#8a5300" stroke-width="1.5"/></svg>Drehen</button>
+  <button role="tab" id="tBuild" aria-selected="false"><svg viewBox="0 0 40 40"><path d="M6 34h28" stroke="#2fa84f" stroke-width="4" stroke-linecap="round"/><rect x="10" y="18" width="20" height="16" fill="#fff1cc"/><path d="M6 20L20 7l14 13z" fill="#e5484d"/><rect x="17" y="25" width="6" height="9" fill="#7a4a22"/></svg>Bauen</button>
+  <button role="tab" id="tFriends" aria-selected="false"><svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="6" fill="#ffd23f"/><path d="M3 32c0-7 5-11 11-11s11 4 11 11z" fill="#3d8bf0"/><circle cx="27" cy="16" r="5" fill="#ffb020"/><path d="M19 32c1-6 4-9 8-9 5 0 10 3 10 9z" fill="#e5484d"/></svg>Freunde</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+<div class="mod" id="mod" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script>
+{
+const SY={
+coin:'<svg viewBox="0 0 64 64"><circle cx="32" cy="34" r="24" fill="#b8860b"/><circle cx="32" cy="31" r="24" fill="#ffd23f"/><circle cx="32" cy="31" r="17" fill="none" stroke="#e0a800" stroke-width="4"/><path d="M32 20l3.5 7 7.5 1-5.5 5 1.5 7.5-7-3.8-7 3.8 1.5-7.5-5.5-5 7.5-1z" fill="#e0a800"/><path d="M14 22a20 20 0 0 1 14-12" stroke="#fff6b0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+bag:'<svg viewBox="0 0 64 64"><path d="M22 12h20l-5 10H27z" fill="#8a5a2b"/><path d="M27 22C10 30 8 56 20 58h24c12-2 10-28-7-36z" fill="#b07a3e"/><path d="M27 22C10 30 8 56 20 58h6C16 52 18 32 30 23z" fill="#d79b55"/><rect x="24" y="19" width="16" height="6" rx="3" fill="#5c3a18"/><circle cx="32" cy="42" r="9" fill="#ffd23f" stroke="#e0a800" stroke-width="3"/></svg>',
+cannon:'<svg viewBox="0 0 64 64"><g transform="rotate(-20 30 32)"><rect x="6" y="22" width="44" height="18" rx="8" fill="#2b2f3a"/><rect x="10" y="23" width="38" height="5" rx="2.5" fill="#6b7488"/><rect x="46" y="20" width="8" height="22" rx="3" fill="#1a1d24"/></g><circle cx="57" cy="12" r="5" fill="#ff7a2f"/><circle cx="57" cy="12" r="2.4" fill="#ffe14d"/><circle cx="26" cy="46" r="12" fill="#7a4a22"/><circle cx="26" cy="46" r="5" fill="#c98a4b"/></svg>',
+shield:'<svg viewBox="0 0 64 64"><path d="M32 6l22 8v16c0 14-10 24-22 28C20 54 10 44 10 30V14z" fill="#1f6fd1"/><path d="M32 6l22 8v16c0 14-10 24-22 28z" fill="#3d8bf0"/><path d="M32 16l12 5v9c0 8-5 14-12 17-7-3-12-9-12-17v-9z" fill="#ffd23f"/></svg>',
+shovel:'<svg viewBox="0 0 64 64"><g transform="rotate(35 32 32)"><rect x="29" y="4" width="6" height="34" rx="3" fill="#a06a35"/><rect x="23" y="2" width="18" height="6" rx="3" fill="#5c3a18"/><path d="M20 36h24v10c0 8-6 14-12 16-6-2-12-8-12-16z" fill="#9aa4b5"/><path d="M32 36h12v10c0 8-6 14-12 16z" fill="#d3dbe6"/></g></svg>',
+bolt:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#1e88d6"/><circle cx="32" cy="32" r="26" fill="none" stroke="#8fd0ff" stroke-width="3"/><path d="M36 8L18 36h12l-4 20 20-30H34z" fill="#ffe14d" stroke="#fff6b0" stroke-width="2" stroke-linejoin="round"/></svg>'};
+const KEYS=Object.keys(SY);
+const ISL=[
+{n:'Kokosbucht',sky:['#7fd3ff','#d8f3ff'],sea:'#1e9bd7',sand:'#f4d68a',grass:'#5cc05a',wall:'#f7e2b5',roof:'#e5484d',acc:'#e5484d'},
+{n:'Vulkaninsel',sky:['#ff9a5a','#ffe0b0'],sea:'#1b6fa8',sand:'#8a6a5a',grass:'#6b8f3a',wall:'#d8c3a5',roof:'#7a2e1a',acc:'#ff7a2f'},
+{n:'Eisfjord',sky:['#a9c8ff','#eef5ff'],sea:'#2a6fb3',sand:'#e7eef7',grass:'#cfe3f2',wall:'#ffffff',roof:'#3d6fd1',acc:'#3d8bf0'},
+{n:'Dschungelriff',sky:['#62c8b8','#dcfff4'],sea:'#0f8c8c',sand:'#e8c77a',grass:'#2f8f3a',wall:'#e6d1a0',roof:'#2b6b2f',acc:'#ffb020'},
+{n:'Goldküste',sky:['#ffcf5a','#fff3c4'],sea:'#1a7fc4',sand:'#ffe08a',grass:'#88c24a',wall:'#fff1cc',roof:'#b8860b',acc:'#c8261e'}];
+const BN=['Leuchtturm','Hütte','Statue','Burg','Schiff'];
+const POS=[[62,190],[128,174],[196,164],[262,180],[362,206]];
+const RIV=['Kapitän Möwe','Lotte Salzbart','Jonas Krake','Mira Sturm','Opa Anker','Fiete Flut'];
+const $=id=>document.getElementById(id);
+const KEY='gluecksinsel-v1',MAXS=50,REG=600000,PACK=10;
+const fresh=()=>({sp:0,coins:20000,spins:50,shields:1,island:1,lv:[0,0,0,0,0],dmg:[0,0,0,0,0],bet:1,last:Date.now()});
+let S=fresh();
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.lv)S=Object.assign(S,r)}catch(e){}
+const save=()=>{S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pub()};
+const th=()=>ISL[(S.island-1)%ISL.length];
+const mult=()=>Math.pow(1.5,S.island-1);
+const fmt=n=>n>=1e9?(n/1e9).toFixed(1).replace('.0','')+' Mrd':n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' Mio':n>=1e4?Math.round(n/1e3)+'K':Math.round(n).toLocaleString('de-DE');
+const cost=(i,l)=>Math.round(12000*l*(1+i*.25)*Math.pow(1.6,S.island-1)/1000)*1000;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const sh=(h,f)=>{const n=parseInt(h.slice(1),16),t=f>0?255:0,k=Math.abs(f);const m=v=>Math.round(v+(t-v)*k);return 'rgb('+m(n>>16)+','+m(n>>8&255)+','+m(n&255)+')'};
+const P=(x,y,z)=>((x-y)*.866).toFixed(1)+' '+((x+y)*.5-z).toFixed(1);
+const poly=(p,f,x)=>'<path d="M'+p.join('L')+'Z" fill="'+f+'"'+(x||'')+'/>';
+function ibox(x0,y0,w,d,h,col,z0=0){
+  const a=x0-w/2,b=x0+w/2,e=y0-d/2,g=y0+d/2,t=z0+h;
+  return poly([P(a,g,z0),P(b,g,z0),P(b,g,t),P(a,g,t)],col)+poly([P(b,g,z0),P(b,e,z0),P(b,e,t),P(b,g,t)],sh(col,-.28))+poly([P(a,e,t),P(b,e,t),P(b,g,t),P(a,g,t)],sh(col,.22));
+}
+function gable(w,d,h,rh,col,wall,o=3){
+  const a=-w/2-o,b=w/2+o,e=-d/2-o,g=d/2+o;
+  return poly([P(a,e,h),P(b,e,h),P(b,0,h+rh),P(a,0,h+rh)],sh(col,-.15))+poly([P(w/2,-d/2,h),P(w/2,d/2,h),P(w/2,0,h+rh)],sh(wall,-.3))+poly([P(a,g,h),P(b,g,h),P(b,0,h+rh),P(a,0,h+rh)],col)+'<path d="M'+P(a,0,h+rh)+'L'+P(b,0,h+rh)+'" stroke="'+sh(col,.35)+'" stroke-width="1.6"/>';
+}
+function cyl(r,z0,z1,col,ft){
+  const ry=r*.45,d='M'+(-r)+' '+(-z0)+'A'+r+' '+ry+' 0 0 0 '+r+' '+(-z0)+'L'+r+' '+(-z1)+'A'+r+' '+ry+' 0 0 '+(ft?1:0)+' '+(-r)+' '+(-z1)+'Z';
+  return '<path d="'+d+'" fill="'+col+'"/><path d="'+d+'" fill="url(#shd)"/>';
+}
+const cap=(r,z,col)=>'<ellipse cx="0" cy="'+(-z)+'" rx="'+r+'" ry="'+(r*.45)+'" fill="'+col+'"/>';
+const cone=(r,z,hh,col)=>{const d='M'+(-r)+' '+(-z)+'A'+r+' '+(r*.45)+' 0 0 0 '+r+' '+(-z)+'L0 '+(-z-hh)+'Z';return '<path d="'+d+'" fill="'+col+'"/><path d="'+d+'" fill="url(#shd)"/>'};
+const DEFS='<defs><linearGradient id="shd" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient><radialGradient id="gld" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#a86a00"/></radialGradient><linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff6b0" stop-opacity=".95"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient></defs>';
+
+function bld(t,lv,dmg,T){
+  if(!lv)return poly([P(-15,-15,0),P(15,-15,0),P(15,15,0),P(-15,15,0)],'rgba(255,255,255,.28)',' stroke="#fff" stroke-width="1.8" stroke-dasharray="4 3"')+'<path d="M0 -6v12M-7 0h14" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>';
+  const s=.72+.1*lv;let g='';
+  if(t===0){
+    const h=34+lv*5,tp=6+h;
+    g=ibox(0,0,24,24,6,'#a7a196')+cyl(9,6,tp,'#f4f1ea');
+    for(let i=0;i<3;i++){const z=6+h*(.1+i*.32);g+=cyl(9.05,z,z+h*.13,T.acc,1)}
+    g+=cap(13,tp,'#3a3f4a')+'<ellipse cx="0" cy="'+(-tp-1)+'" rx="12" ry="5" fill="#59606e"/>'+cyl(6,tp,tp+9,'#ffe680')+'<path d="M-2 '+(-tp)+'v-9M2.5 '+(-tp)+'v-9" stroke="#8a6a00" stroke-width="1"/>'+cone(8,tp+9,12,T.acc)+'<circle cx="0" cy="'+(-tp-23)+'" r="1.8" fill="#ffd23f"/>';
+    if(lv>=3)g='<path d="M0 '+(-tp-5)+'L70 '+(-tp-16)+'L70 '+(-tp+8)+'Z" fill="#fff6b0" opacity=".28"/>'+g+'<circle cx="0" cy="'+(-tp-5)+'" r="16" fill="url(#glow)"/>';
+  }
+  if(t===1){
+    const w=26,d=20,h=16;
+    g=ibox(0,0,w,d,h,T.wall)
+     +poly([P(-3,10,0),P(4,10,0),P(4,10,11),P(-3,10,11)],'#6b4420')+poly([P(-2,10,1),P(3,10,1),P(3,10,10),P(-2,10,10)],'#8a5a2b')
+     +poly([P(-11,10,6),P(-6,10,6),P(-6,10,11),P(-11,10,11)],'#8fd3ff')+poly([P(7,10,6),P(11,10,6),P(11,10,11),P(7,10,11)],'#8fd3ff')
+     +poly([P(13,5,6),P(13,-3,6),P(13,-3,11),P(13,5,11)],'#5aa7d6');
+    if(lv>=4)g=ibox(-20,4,12,12,9,sh(T.wall,-.05))+poly([P(-26,10,9),P(-14,10,9),P(-20,4,15)],sh(T.roof,-.05))+g;
+    g+=gable(w,d,h,13,T.roof,T.wall);
+    if(lv>=3)g+=ibox(7,-5,4,4,12,'#b5523b',h+5)+(lv>=5?'<g fill="#fff" opacity=".6"><circle cx="'+P(7,-5,h+20).split(' ')[0]+'" cy="'+P(7,-5,h+20).split(' ')[1]+'" r="3"/></g>':'');
+  }
+  if(t===2){
+    g=ibox(0,0,26,26,5,'#a9a296')+ibox(0,0,18,18,6,'#d4cec3',5)
+     +'<g transform="translate(0,-11)">'+(lv>=3?'<circle cx="12" cy="-38" r="12" fill="url(#glow)"/>':'')
+     +'<path d="M-7 0L-4 -22h8L7 0Z" fill="url(#gld)"/><path d="M-7 0L-4 -22h8L7 0Z" fill="url(#shd)"/>'
+     +'<path d="M3 -18L12 -33" stroke="#e0a800" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-27" r="6" fill="url(#gld)"/>'
+     +'<path d="M10 -34h5l-1 4h-3z" fill="#8a5a00"/><path d="M12.5 -35q-4 -5 0 -10q4 5 0 10z" fill="#ff8a2a"/><path d="M12.5 -36q-2 -3 0 -6q2 3 0 6z" fill="#ffe14d"/></g>';
+  }
+  if(t===3){
+    const st='#bdb6aa';
+    if(lv>=3)g+='<g transform="translate('+P(-11,-11,0)+')">'+cyl(7,0,44,'#c9c2b6')+cap(7,44,'#ddd7cc')+cone(8.5,44,14,T.roof)+'</g>';
+    g+=ibox(0,0,30,30,24,st);
+    const m=[];for(const x of[-12,-4,4,12])m.push([x,13]);for(const y of[-12,-4,4])m.push([13,y]);for(const y of[-12,-4,4])m.push([-13,y]);for(const x of[-4,4])m.push([x,-13]);
+    m.sort((p,q)=>p[0]+p[1]-q[0]-q[1]).forEach(([x,y])=>g+=ibox(x,y,4,4,5,st,24));
+    g+=poly([P(-4,15,0),P(4,15,0),P(4,15,9),P(0,15,12),P(-4,15,9)],'#4a2e14')
+     +poly([P(-9,15,14),P(-7,15,14),P(-7,15,19),P(-9,15,19)],'#2b2f3a')+poly([P(7,15,14),P(9,15,14),P(9,15,19),P(7,15,19)],'#2b2f3a')
+     +poly([P(15,4,14),P(15,2,14),P(15,2,19),P(15,4,19)],'#1d2027')+poly([P(15,-6,14),P(15,-8,14),P(15,-8,19),P(15,-6,19)],'#1d2027');
+    const f=P(0,0,24).split(' ');
+    g+='<path d="M'+f[0]+' '+f[1]+'v-24" stroke="#5c3a18" stroke-width="2"/><path d="M'+(+f[0]+1)+' '+(f[1]-24)+'q8 3 16 0l-3 5 3 5q-8 3 -16 0z" fill="'+T.acc+'"/>';
+  }
+  if(t===4){
+    g='<g class="bob">'+(lv>=3?'<rect x="15" y="-50" width="2.4" height="32" fill="#5c3a18"/><path d="M17.5 -47q12 10 0 24z" fill="#f2ead8"/><path d="M17.5 -47q12 10 0 24z" fill="url(#shd)"/>':'')
+     +'<rect x="-1.5" y="-66" width="3" height="48" fill="#5c3a18"/><path d="M2 -62q24 17 0 40z" fill="#fff"/><path d="M2 -62q24 17 0 40z" fill="url(#shd)"/><path d="M-2 -56q-18 13 0 32z" fill="#f2ead8"/>'
+     +'<path d="M0 -66l14 4-14 4z" fill="'+T.acc+'"/>'
+     +'<path d="M-32 -18L32 -18L28 -23L-28 -23Z" fill="#d79b55"/><rect x="-28" y="-31" width="14" height="9" fill="#a06a35"/><rect x="-29" y="-33" width="16" height="3" fill="#6b4420"/>'
+     +'<path d="M-33 -18L33 -18L26 0L-25 0Z" fill="#8a5a2b"/><path d="M-33 -18L33 -18L26 0L-25 0Z" fill="url(#hull)"/><path d="M-31.5 -12H30.5" stroke="'+T.acc+'" stroke-width="2.2"/>'
+     +'<circle cx="-14" cy="-7" r="2" fill="#2b2f3a"/><circle cx="0" cy="-7" r="2" fill="#2b2f3a"/><circle cx="14" cy="-7" r="2" fill="#2b2f3a"/></g>';
+  }
+  const shw=t===4?'':'<ellipse cx="5" cy="3" rx="27" ry="10" fill="rgba(0,0,0,.2)"/>';
+  const sm=dmg?'<g fill="#4a4d55" opacity=".85"><circle cx="-6" cy="-30" r="10"/><circle cx="7" cy="-44" r="12"/><circle cx="-2" cy="-60" r="9"/></g>':'';
+  return shw+'<g transform="scale('+s+')"'+(dmg?' style="filter:grayscale(.75) brightness(.8)"':'')+'>'+g+sm+'</g>';
+}
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+DEFS+'</svg>');
+const mini=(t,lv,dmg,T)=>'<svg viewBox="-48 -112 96 124">'+bld(t,lv,dmg,T||th())+'</svg>';
+
+function wv(y,amp,per,col,dur,op){let d='M'+(-per)+' '+y;const n=Math.ceil((400+3*per)/per);for(let i=0;i<n;i++)d+='q'+per/4+' '+(-amp)+' '+per/2+' 0t'+per/2+' 0';return '<path class="wv" style="--p:-'+per+'px;animation-duration:'+dur+'s" d="'+d+'V272H'+(-per)+'Z" fill="'+col+'" opacity="'+op+'"/>'}
+function palm(x,y,s,i){
+  const L='#2f8f3a',L2='#4cbf55';
+  return '<g transform="translate('+x+','+y+') scale('+s+')"><ellipse cx="6" cy="1" rx="12" ry="4" fill="rgba(0,0,0,.18)"/><path d="M0 0Q-4 -24 5 -46" stroke="#8a5a2b" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M0 0Q-4 -24 5 -46" stroke="#5c3a18" stroke-width="5.5" fill="none" stroke-dasharray="1.6 4.5"/><g class="sway" style="animation-delay:-'+i+'s">'
+   +'<path d="M5 -46q-16 -8 -30 6q15 -7 30 -6z" fill="'+L+'"/><path d="M5 -46q16 -9 31 5q-15 -8 -31 -5z" fill="'+L+'"/><path d="M5 -46q-4 -18 -22 -22q14 7 22 22z" fill="'+L2+'"/><path d="M5 -46q8 -18 26 -18q-16 5 -26 18z" fill="'+L2+'"/><path d="M5 -46q-12 2 -18 16q8 -12 18 -16z" fill="'+L2+'"/>'
+   +'<circle cx="3" cy="-44" r="2.6" fill="#6b4420"/><circle cx="7" cy="-43" r="2.6" fill="#7a4a22"/></g></g>';
+}
+const bush=(x,y,c)=>'<g transform="translate('+x+','+y+')"><ellipse cx="3" cy="3" rx="10" ry="3" fill="rgba(0,0,0,.15)"/><circle r="6" fill="'+sh(c,-.25)+'"/><circle cx="6" cy="1" r="5" fill="'+sh(c,-.25)+'"/><circle cx="1" cy="-2" r="4.5" fill="'+sh(c,.15)+'"/><circle cx="6" cy="-1" r="3" fill="'+sh(c,.25)+'"/></g>';
+const rock=(x,y,k)=>'<g transform="translate('+x+','+y+') scale('+k+')"><path d="M-8 0q0 -9 8 -10q9 1 9 10z" fill="#8d8a86"/><path d="M-8 0q0 -9 8 -10q-3 5 -3 10z" fill="#b3afa9"/></g>';
+function sceneSVG(T,lv,dmg,p){
+  const items=[0,1,2,3,4].map(i=>({y:POS[i][1],h:'<g transform="translate('+POS[i][0]+','+POS[i][1]+') scale(1.12)">'+bld(i,lv[i],dmg[i],T)+'</g>'}));
+  items.push({y:172,h:palm(318,172,1,0)},{y:200,h:palm(26,200,.85,1.5)},{y:150,h:palm(230,150,.75,3)});
+  items.sort((a,b)=>a.y-b.y);
+  let sp='';[[40,160],[120,150],[250,146],[350,158],[80,222],[300,226]].forEach(([x,y],i)=>sp+='<rect class="spk" style="animation-delay:-'+i*.4+'s" x="'+x+'" y="'+y+'" width="8" height="1.6" rx=".8" fill="#fff"/>');
+  const cloud='<g fill="#fff"><ellipse cx="0" cy="0" rx="26" ry="9"/><ellipse cx="14" cy="-6" rx="15" ry="10"/><ellipse cx="-8" cy="-4" rx="11" ry="8"/></g>';
+  return '<defs><linearGradient id="'+p+'sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+T.sky[0]+'"/><stop offset="1" stop-color="'+T.sky[1]+'"/></linearGradient><linearGradient id="'+p+'sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sh(T.sea,.35)+'"/><stop offset=".4" stop-color="'+T.sea+'"/><stop offset="1" stop-color="'+sh(T.sea,-.25)+'"/></linearGradient><radialGradient id="'+p+'grs" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="'+sh(T.grass,.18)+'"/><stop offset="1" stop-color="'+sh(T.grass,-.12)+'"/></radialGradient></defs>'
+   +'<rect width="400" height="136" fill="url(#'+p+'sk)"/><circle cx="335" cy="44" r="40" fill="url(#glow)"/><circle cx="335" cy="44" r="20" fill="#fff7c2"/>'
+   +'<g class="cl" style="animation-duration:80s;animation-delay:-20s" opacity=".95"><g transform="translate(0,38)">'+cloud+'</g></g><g class="cl" style="animation-duration:110s;animation-delay:-75s" opacity=".8"><g transform="translate(0,66) scale(.7)">'+cloud+'</g></g>'
+   +'<path d="M0 134q30 -16 64 0zM300 134q22 -10 46 0z" fill="'+sh(T.sea,-.35)+'" opacity=".45"/>'
+   +'<rect y="132" width="400" height="140" fill="url(#'+p+'sea)"/>'
+   +wv(140,2,50,'#fff',9,.18)+wv(160,2.5,64,sh(T.sea,.15),12,.5)+sp
+   +'<ellipse cx="186" cy="194" rx="176" ry="42" fill="#fff" opacity=".55" class="foam"/>'
+   +'<ellipse cx="186" cy="193" rx="170" ry="39" fill="'+sh(T.sand,-.12)+'"/><ellipse cx="186" cy="190" rx="164" ry="36" fill="'+T.sand+'"/>'
+   +'<ellipse cx="184" cy="188" rx="146" ry="30" fill="'+sh(T.sand,-.38)+'"/><ellipse cx="184" cy="180" rx="146" ry="30" fill="url(#'+p+'grs)"/>'
+   +'<path d="M296 196L350 211L346 216L292 201Z" fill="#a06a35"/><path d="M300 198v8M318 203v8M336 208v8" stroke="#5c3a18" stroke-width="2.4"/>'
+   +bush(96,160,T.grass)+bush(160,198,T.grass)+bush(300,166,T.grass)+bush(40,176,T.grass)+rock(232,200,1)+rock(110,204,.8)+rock(18,214,1.2)
+   +'<g fill="#ff5d8f"><circle cx="150" cy="168" r="1.8"/><circle cx="214" cy="196" r="1.8"/><circle cx="76" cy="182" r="1.8"/></g><g fill="#fff3a6"><circle cx="156" cy="170" r="1.6"/><circle cx="282" cy="196" r="1.6"/></g>'
+   +items.map(x=>x.h).join('')
+   +wv(214,3,60,T.sea,7,.92)+wv(222,2,44,'#fff',5,.25)+wv(240,2.5,70,sh(T.sea,-.1),10,.9);
+}
+function scene(){$('scene').innerHTML=sceneSVG(th(),S.lv,S.dmg,'h')}
+
+let shown=S.coins;
+function tick(){shown+=(S.coins-shown)*.15;if(Math.abs(S.coins-shown)<1)shown=S.coins;$('coins').textContent=fmt(shown);requestAnimationFrame(tick)}
+const BETS=[1,2,5];
+function fitBet(){const o=S.bet;while(S.bet>1&&S.spins<S.bet)S.bet=BETS[Math.max(0,BETS.indexOf(S.bet)-1)];return S.bet!==o}
+function hud(){
+  if(fitBet())toast('Nicht genug Spins – Einsatz auf ×'+S.bet+' gesenkt');
+  S.sp=S.sp||0;let sh='';for(let i=0;i<3;i++)sh+=i<S.shields?'<span>'+SY.shield+'</span>':i===S.shields&&S.sp>0?'<span class="part" style="--c:'+Math.round(100-S.sp/3*100)+'%">'+SY.shield+SY.shield+'</span>':'<span class="off">'+SY.shield+'</span>';
+  $('shields').innerHTML=sh;
+  const sum=S.lv.reduce((a,b)=>a+b,0);
+  $('islInfo').innerHTML='Insel '+S.island+' · <b>'+th().n+'</b>';
+  $('islName').textContent=th().n;$('islLvl').textContent='Insel '+S.island;
+  $('pbar').style.width=sum/25*100+'%';$('ptxt').textContent=sum+'/25 Sterne';
+  $('spins').textContent=S.spins;$('ebar').style.width=Math.min(100,S.spins/MAXS*100)+'%';
+  $('bet').innerHTML='<span>Einsatz</span>×'+S.bet;
+}
+function regen(){
+  const now=Date.now();
+  if(S.spins>=MAXS){S.last=now;$('timer').textContent='Spins voll';return}
+  const add=Math.floor((now-S.last)/REG);
+  if(add>0){S.spins=Math.min(MAXS,S.spins+add*PACK);S.last+=add*REG;hud();save()}
+  const r=Math.ceil((REG-(now-S.last))/1000);$('timer').textContent='+'+PACK+' Spins in '+Math.floor(r/60)+':'+String(r%60).padStart(2,'0');
+}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+const msg=h=>{$('msg').innerHTML=h};
+function bump(id){const p=$(id);p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}
+function fly(from,to,n,ico){
+  if(calm||!from)return;
+  const a=from.getBoundingClientRect(),b=$(to).getBoundingClientRect();
+  for(let i=0;i<n;i++){
+    const e=document.createElement('div');e.className='fly';e.innerHTML=SY[ico];document.body.appendChild(e);
+    const x0=a.left+a.width/2-15+(Math.random()-.5)*a.width*.6,y0=a.top+a.height/2-15+(Math.random()-.5)*30;
+    const mx=x0+(Math.random()-.5)*120,my=y0-60-Math.random()*60;
+    e.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(.6)'},{transform:'translate('+mx+'px,'+my+'px) scale(1.2)',offset:.35},{transform:'translate('+(b.left+4)+'px,'+(b.top+4)+'px) scale(.8)'}],{duration:800+i*60,easing:'ease-in',fill:'forwards'}).onfinish=()=>e.remove();
+  }
+}
+function win(n,src){S.coins+=Math.round(n);fly(src,'coinPill',Math.min(12,4+Math.round(Math.log10(n+1))),'coin');setTimeout(()=>bump('coinPill'),700);hud();save();rows()}
+
+const reels=[...document.querySelectorAll('.reel')],H=104,rbox=document.querySelector('.reels');
+const cell=k=>'<div class="cell">'+SY[k]+'</div>';
+reels.forEach((r,i)=>r.firstElementChild.innerHTML=cell(['coin','bag','coin'][i]));
+$('icoCoin').innerHTML=SY.coin;$('icoBolt').innerHTML=SY.bolt;
+const x3=k=>'<span>'+SY[k]+SY[k]+SY[k]+'</span>';
+$('legend').innerHTML=[['coin','Münzregen'],['bag','Goldsack'],['bolt','+10 Spins'],['shield','Schild'],['cannon','Angriff'],['shovel','Schatzsuche']].map(([k,t])=>'<li>'+x3(k)+' '+t+'</li>').join('');
+
+const ODDS=[['none',36],['c2',20],['c3',10],['bag',5],['cannon',11],['shield',7],['shovel',7],['bolt',4]];
+function pick(){let r=Math.random()*100;for(const[k,w]of ODDS){if((r-=w)<0)return k}return 'none'}
+function faces(o){
+  if(o==='c3')return['coin','coin','coin'];
+  if(['bag','cannon','shield','shovel','bolt'].includes(o))return[o,o,o];
+  if(o==='c2'){const f=['coin','coin',rnd(KEYS.slice(1))];return f.sort(()=>Math.random()-.5)}
+  let f;do{f=[rnd(KEYS),rnd(KEYS),rnd(KEYS)]}while(f[0]===f[1]&&f[1]===f[2]||f.filter(x=>x==='coin').length>1);return f;
+}
+let busy=false,auto=false;
+function big(t){const e=$('bigwin');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+function spin(){
+  if(busy||$('mod').classList.contains('on'))return;
+  fitBet();hud();
+  if(S.spins<S.bet){msg('Keine Spins mehr – neue Energie lädt …');setAuto(false);return}
+  if(S.spins>=MAXS)S.last=Date.now();
+  S.spins-=S.bet;busy=true;$('spinBtn').disabled=true;$('marq').classList.add('fast');hud();save();
+  const o=pick(),f=faces(o);
+  reels.forEach(r=>r.classList.remove('win'));
+  msg('Viel Glück …');
+  reels.forEach((r,i)=>{
+    const st=r.firstElementChild,n=14+i*5,d=0.9+i*.35;let h=st.firstElementChild.outerHTML;
+    for(let j=1;j<n;j++)h+=cell(rnd(KEYS));h+=cell(f[i]);
+    st.style.transition='none';st.style.transform='translateY(0)';st.innerHTML=h;void st.offsetHeight;
+    st.style.transition='transform '+d+'s cubic-bezier(.2,.7,.25,1.06)';
+    st.style.transform='translateY(-'+n*H+'px)';
+    setTimeout(()=>{st.style.transition='none';st.style.transform='translateY(0)';st.innerHTML=cell(f[i])},d*1000+30);
+  });
+  setTimeout(()=>{busy=false;$('spinBtn').disabled=false;$('marq').classList.remove('fast');resolve(o,f)},1750);
+}
+function resolve(o,f){
+  const m=mult()*S.bet;
+  f.forEach((k,i)=>{if(o!=='none'&&(o!=='c2'||k==='coin'))reels[i].classList.add('win')});
+  if(o==='none')msg('Knapp daneben – nochmal!');
+  if(o==='c2'){win(1500*m,rbox);msg('Zwei Münzen: <b>+'+fmt(1500*m)+'</b>')}
+  if(o==='c3'){win(6000*m,rbox);big('Münzregen!');msg('Münzregen: <b>+'+fmt(6000*m)+'</b>')}
+  if(o==='bag'){win(25000*m,rbox);big('Großer Gewinn!');msg('Goldsack! <b>+'+fmt(25000*m)+'</b>')}
+  if(o==='bolt'){S.spins+=10*S.bet;fly(rbox,'spinPill',6,'bolt');setTimeout(()=>bump('spinPill'),700);hud();save();big('+'+10*S.bet+' Spins!');msg('Energie! <b>+'+10*S.bet+' Spins</b>')}
+  if(o==='shield'){if(S.shields<3){S.shields++;fly(rbox,'shields',3,'shield');hud();save();msg('Neues <b>Schild</b> – du bist geschützt')}else{win(3000*m,rbox);msg('Schilde voll: <b>+'+fmt(3000*m)+'</b>')}}
+  if(o==='cannon'){big('Angriff!');msg('<b>Kanonen!</b> Zeit für einen Angriff');setTimeout(attack,900)}
+  if(o==='shovel'){big('Schatzsuche!');msg('<b>Schaufeln!</b> Grab nach Schätzen');setTimeout(raid,900)}
+  const sc=o==='shield'?0:f.filter(k=>k==='shield').length;
+  if(sc){
+    S.sp=(S.sp||0)+sc;let got=0;
+    while(S.sp>=3){S.sp-=3;if(S.shields<3){S.shields++;got++}else win(3000*m,rbox)}
+    fly(rbox,'shields',sc,'shield');hud();save();
+    const t=got?'<b>+1 Schild</b> aus Teilen!':'Schild-Teil <b>'+S.sp+'/3</b>';
+    msg(o==='none'?t:$('msg').innerHTML+' · '+t);
+  }
+  if((o==='none'||o==='c2')&&Math.random()<.06)rivalHit();
+  if(auto&&o!=='cannon'&&o!=='shovel')setTimeout(spin,600);
+}
+function rivalHit(){
+  const who=rnd(RIV);
+  if(S.shields>0){S.shields--;toast(who+' hat dich angegriffen – dein Schild hat gehalten!')}
+  else{const c=[0,1,2,3,4].filter(i=>S.lv[i]>0&&!S.dmg[i]);if(!c.length)return;const i=rnd(c);S.dmg[i]=1;toast(who+' hat deine '+BN[i]+' beschädigt! Repariere sie unter Bauen.');scene();rows()}
+  hud();save();
+}
+
+const mod=$('mod'),box=$('box');
+function open(h,w){box.className='box'+(w?' wide':'');box.innerHTML=h;mod.classList.add('on');const b=box.querySelector('button');if(b)b.focus()}
+function close(){mod.classList.remove('on');if(auto)setTimeout(spin,500)}
+const SPOT=[[62,192],[128,176],[196,166],[262,182],[362,206]];
+function rows(){
+  $('rows').innerHTML=[0,1,2,3,4].map(i=>{
+    const l=S.lv[i],d=S.dmg[i];let a;
+    if(d){const c=Math.round(cost(i,l)/2);a='<button class="buy rep" data-r="'+i+'" aria-label="'+BN[i]+' reparieren für '+fmt(c)+' Münzen"'+(S.coins<c?' disabled':'')+'>'+SY.coin+fmt(c)+'</button>'}
+    else if(l>=5)a='<span class="max">MAX</span>';
+    else{const c=cost(i,l+1);a='<button class="buy" data-b="'+i+'" aria-label="'+BN[i]+' auf Stufe '+(l+1)+' bauen für '+fmt(c)+' Münzen"'+(S.coins<c?' disabled':'')+'>'+SY.coin+fmt(c)+'</button>'}
+    const [x,y]=SPOT[i];
+    return '<div class="spot" title="'+BN[i]+'" style="left:'+(x/4)+'%;top:'+((y-26)/240*100)+'%"><div class="pips">'+[1,2,3,4,5].map(p=>'<i class="'+(p<=l?'on':'')+'"></i>').join('')+'</div>'+a+'</div>';
+  }).join('');
+}
+$('rows').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.r!==undefined){const i=+b.dataset.r,c=Math.round(cost(i,S.lv[i])/2);if(S.coins<c)return;S.coins-=c;S.dmg[i]=0;toast(BN[i]+' repariert!')}
+  else{const i=+b.dataset.b,c=cost(i,S.lv[i]+1);if(S.coins<c)return;S.coins-=c;S.lv[i]++;toast(BN[i]+' auf Stufe '+S.lv[i]+'!')}
+  save();hud();scene();rows();
+  if(S.lv.every(v=>v>=5)){
+    const nx=ISL[S.island%ISL.length].n;
+    open('<h2>Insel geschafft!</h2><p>'+th().n+' ist komplett. Belohnung:</p><div class="big">'+SY.bolt+'+30 Spins</div><p>Auf zur nächsten Insel: <b>'+nx+'</b></p><button class="go" id="ok">Lossegeln</button>');
+    $('ok').onclick=()=>{S.island++;S.lv=[0,0,0,0,0];S.dmg=[0,0,0,0,0];S.spins+=30;save();hud();scene();rows();mod.classList.remove('on')};
+  }
+};
+
+function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
+$('spinBtn').onclick=spin;
+$('auto').onclick=()=>setAuto(!auto);
+$('bet').onclick=()=>{const nx=BETS.find(b=>b>S.bet&&b<=S.spins);if(!nx&&S.bet===1&&S.spins<2)toast('Für einen höheren Einsatz brauchst du mehr Spins');S.bet=nx||1;hud();save()};
+function tab(v){[['play','tPlay'],['build','tBuild'],['friends','tFriends']].forEach(([sec,b])=>{$(b).setAttribute('aria-selected',sec===v);$(sec).style.display=sec===v?(sec==='play'?'':'block'):'none'});if(v!=='play')setAuto(false);if(v==='build'){scene();rows()}if(v==='friends')renderFriends();scrollTo(0,0)}
+$('tPlay').onclick=()=>tab('play');$('tBuild').onclick=()=>tab('build');$('tFriends').onclick=()=>tab('friends');
+$('reset').onclick=()=>{open('<h2>Neu anfangen?</h2><p>Münzen, Gebäude und Inseln gehen verloren.</p><button class="go" id="ok">Zurücksetzen</button> <button class="go alt" id="no">Abbrechen</button>');$('no').onclick=()=>mod.classList.remove('on');$('ok').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=Object.assign(fresh(),{code:S.code,friends:S.friends});save();mod.classList.remove('on');hud();scene();rows()}};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mod.classList.contains('on')&&$('play').style.display!=='none'&&e.target.tagName!=='BUTTON'){e.preventDefault();spin()}});
+
+const DIG=[[58,216],[140,214],[222,216],[302,210]];
+const AIM='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="none" stroke="#fff" stroke-width="3"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10" stroke="#fff" stroke-width="3"/></svg>';
+const MOUND='<svg viewBox="0 0 40 40"><path d="M10 26l20-12M10 14l20 12" stroke="#c8261e" stroke-width="5" stroke-linecap="round"/></svg>';
+let DB=null,USER=null,ME=null;const FD={},SUBS={},DONE=new Set();
+const isl=t=>ISL[(t.island-1)%ISL.length];
+const pos=(x,y)=>'left:'+(x/4)+'%;top:'+((y-26)/240*100)+'%';
+function bot(){return {id:null,nm:rnd(RIV),island:1+Math.floor(Math.random()*5),lv:[0,1,2,3,4].map(()=>1+Math.floor(Math.random()*5)),dmg:[0,0,0,0,0],shields:Math.random()<.25?1:0,coins:Math.round((50000+Math.random()*250000)*mult())}}
+function pickTarget(needB){const fr=Object.keys(FD).filter(k=>FD[k]&&(!needB||FD[k].lv.some(v=>v>0)));if(!fr.length)return bot();const id=rnd(fr);return Object.assign({id},FD[id])}
+async function tname(t){if(!t.id)return t.nm;try{const ps=await USER.profiles([t.id]);return ps[t.id].name||'deinem Freund'}catch(e){return 'deinem Freund'}}
+function attack(){
+  const t=pickTarget(true),m=mult()*S.bet,T=isl(t),dm=t.dmg.slice();
+  const draw=()=>'<svg viewBox="0 26 400 240">'+sceneSVG(T,t.lv,dm,'m')+'</svg>';
+  open('<h2>Angriff!</h2><p>Tippe auf ein Gebäude von <b id="tn">…</b></p><div class="mscene" id="ms">'+draw()+'<div class="spots">'+[0,1,2,3,4].filter(i=>t.lv[i]>0).map(i=>'<button class="aim" data-i="'+i+'" style="'+pos(SPOT[i][0],SPOT[i][1]-30)+'" aria-label="'+BN[i]+' angreifen">'+AIM+'</button>').join('')+'</div></div><div id="res"><p>Ziele gut, Kapitän!</p></div>',true);
+  tname(t).then(n=>{const e=$('tn');if(e)e.textContent=n+' ('+T.n+')'});
+  box.querySelectorAll('.aim').forEach(b=>b.onclick=()=>{
+    box.querySelectorAll('.aim').forEach(x=>{x.disabled=true;if(x!==b)x.style.visibility='hidden'});
+    const i=+b.dataset.i,blocked=t.shields>0,was=dm[i];
+    const g=Math.round((blocked?8000:30000*(.8+t.lv[i]*.1)*(was?.5:1))*m);
+    if(!blocked)dm[i]=1;
+    $('ms').firstElementChild.outerHTML=draw();b.classList.add('boom');setTimeout(()=>{b.style.transition='opacity .4s';b.style.opacity='0'},700);
+    if(t.id){hit(t.id,{type:'attack',b:i,blocked});if(FD[t.id]){const f=Object.assign({},FD[t.id]);if(blocked)f.shields=Math.max(0,f.shields-1);else f.dmg=dm.slice();FD[t.id]=f}}
+    $('res').innerHTML='<p>'+(blocked?'Ein Schild hat geblockt! Trostpreis:':'Volltreffer auf die '+BN[i]+'!')+'</p><div class="big">'+SY.coin+'+'+fmt(g)+'</div><button class="go" id="ok">Einsammeln</button>';
+    $('ok').onclick=()=>{close();win(g,rbox)};$('ok').focus();
+  });
+}
+function raid(){
+  const t=pickTarget(false),m=mult()*S.bet,T=isl(t),fc=Math.max(0,t.coins||0);
+  const base=[50000,25000,10000,0],fr=[.08,.04,.02,0];
+  const pr=base.map((v,i)=>v?Math.max(Math.round(v*m),Math.round(fc*fr[i])):0).sort(()=>Math.random()-.5);
+  let left=3,tot=0;
+  open('<h2>Schatzsuche</h2><p>Grab auf der Insel von <b id="tn">…</b></p><div class="mscene"><svg viewBox="0 26 400 240">'+sceneSVG(T,t.lv,t.dmg,'m')+'</svg><div class="spots">'+DIG.map(([x,y],i)=>'<button class="dig" data-i="'+i+'" style="'+pos(x,y)+'" aria-label="Hier graben">'+MOUND+'</button>').join('')+'</div></div><div id="res"><p>Noch <b id="left">3</b> Schaufeln</p></div>',true);
+  tname(t).then(n=>{const e=$('tn');if(e)e.textContent=n+' ('+T.n+')'});
+  box.querySelectorAll('.dig').forEach(b=>b.onclick=()=>{
+    if(left<1||b.disabled)return;b.disabled=true;left--;const v=pr[b.dataset.i];tot+=v;
+    b.classList.add('open');b.innerHTML=v?SY.coin+'<span>+'+fmt(v)+'</span>':'<span>Sand</span>';
+    if(left>0){$('left').textContent=left;return}
+    box.querySelectorAll('.dig').forEach(x=>x.disabled=true);
+    if(t.id){const st=Math.min(tot,fc);if(st>0){hit(t.id,{type:'raid',amount:st});if(FD[t.id])FD[t.id]=Object.assign({},FD[t.id],{coins:fc-st})}}
+    $('res').innerHTML='<div class="big">'+SY.coin+'+'+fmt(tot)+'</div><button class="go" id="ok">Einsammeln</button>';
+    $('ok').onclick=()=>{close();win(tot,rbox)};$('ok').focus();
+  });
+}
+
+function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):''}}
+let pubT,lastPub='';
+function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
+function hit(to,o){if(DB&&ME)DB.collection('hits').add(Object.assign({to,from:ME,t:Date.now()},o)).catch(()=>{})}
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function claimCode(){
+  if(S.code){try{const s=await DB.doc('codes/'+S.code).get();if(s.exists&&s.data().id===ME)return;if(s.metadata.fromCache)return}catch(e){return}}
+  for(let k=0;k<6;k++){
+    let c='';for(let i=0;i<6;i++)c+=ALPH[Math.floor(Math.random()*ALPH.length)];
+    const ref=DB.doc('codes/'+c);
+    try{const r=await ref.acquire({holder:ME,ttlMs:5000});if(!r.acquired)continue;const s=await ref.get();if(s.exists&&s.data().id!==ME)continue;await ref.set({id:ME});S.code=c;save();renderFriends();return}catch(e){return}
+  }
+}
+function subFriends(){
+  const fl=S.friends||[];
+  for(const f of fl)if(!SUBS[f])SUBS[f]=DB.doc('players/'+f).onSnapshot(s=>{FD[f]=s.exists?cleanP(s.data()):null;renderFriends()},()=>{});
+  for(const f of Object.keys(SUBS))if(!fl.includes(f)){SUBS[f]();delete SUBS[f];delete FD[f]}
+}
+function addFriend(fid){S.friends=S.friends||[];if(!fid||fid===ME||S.friends.includes(fid))return false;S.friends.push(fid);save();if(DB)subFriends();renderFriends();return true}
+function listenHits(){
+  DB.collection('hits').where('to','==',ME).onSnapshot(async snap=>{
+    const news=snap.docs.filter(d=>!DONE.has(d.id)&&!d.metadata.hasPendingWrites);news.forEach(d=>DONE.add(d.id));
+    if(!news.length)return;
+    const ids=[...new Set(news.map(d=>d.data().from).filter(x=>typeof x==='string'))];
+    let ps={};try{ps=await USER.profiles(ids)}catch(e){}
+    const msgs=[];
+    for(const d of news){
+      const h=d.data(),who=(ps[h.from]&&ps[h.from].name)||'Ein Freund';
+      if(h.type==='friend'){if(typeof h.from==='string'&&addFriend(h.from))msgs.push(who+' ist jetzt dein Freund!')}
+      else if(h.type==='attack'){const b=Math.floor(+h.b);if(h.blocked){S.shields=Math.max(0,S.shields-1);msgs.push(who+' hat angegriffen – dein Schild hat gehalten!')}else if(b>=0&&b<5&&S.lv[b]>0){S.dmg[b]=1;msgs.push(who+' hat deine '+BN[b]+' beschädigt!')}}
+      else if(h.type==='raid'){const a=Math.max(0,Math.min(S.coins,Math.round(+h.amount||0)));S.coins-=a;if(a)msgs.push(who+' hat '+fmt(a)+' Münzen bei dir ausgegraben!')}
+      DB.doc('hits/'+d.id).delete().catch(()=>{});
+    }
+    save();hud();scene();rows();if(msgs.length)toast(msgs.join(' · '));
+  },()=>{});
+}
+let fstate='Verbinde …';
+function renderFriends(){
+  $('myCode').textContent=S.code||(DB?'…':'—');
+  $('fstate').textContent=fstate;
+  const fl=S.friends||[],el=$('flist');
+  if(!fl.length){el.innerHTML='<p class="empty">Noch keine Freunde. Gib deinen Code weiter oder trag oben den Code eines Freundes ein.</p>';return}
+  el.innerHTML=fl.map((f,i)=>{const d=FD[f],sum=d?d.lv.reduce((a,b)=>a+b,0):0;
+    return '<div class="frow"><img alt="" data-i="'+i+'"><div><h3 data-i="'+i+'">Freund</h3><p>'+(d?isl(d).n+' · Insel '+d.island+' · '+sum+'/25 Sterne':DB?'lädt …':'offline')+'</p></div><button class="fx" data-x="'+i+'" aria-label="Freund entfernen">×</button></div>'}).join('');
+  if(USER)USER.profiles(fl).then(ps=>{fl.forEach((f,i)=>{const p=ps[f];if(!p)return;const h=el.querySelector('h3[data-i="'+i+'"]'),im=el.querySelector('img[data-i="'+i+'"]');if(h)h.textContent=p.name||'Freund';if(im)im.src=p.avatarUrl})}).catch(()=>{});
+}
+$('flist').onclick=e=>{const b=e.target.closest('.fx');if(!b)return;const i=+b.dataset.x;
+  open('<h2>Freund entfernen?</h2><p>Ihr könnt euch danach nicht mehr gegenseitig angreifen.</p><button class="go" id="ok">Entfernen</button> <button class="go alt" id="no">Abbrechen</button>');
+  $('no').onclick=()=>mod.classList.remove('on');
+  $('ok').onclick=()=>{S.friends=(S.friends||[]).filter((_,k)=>k!==i);save();if(DB)subFriends();renderFriends();mod.classList.remove('on')};
+};
+const fmsg=t=>{$('fmsg').textContent=t};
+$('copy').onclick=()=>{if(!S.code){fmsg('Dein Code wird noch erstellt …');return}try{navigator.clipboard.writeText(S.code).then(()=>fmsg('Code kopiert – schick ihn deinem Freund!'),()=>fmsg('Kopieren ging nicht – schreib den Code einfach ab: '+S.code))}catch(e){fmsg('Kopieren ging nicht – schreib den Code einfach ab: '+S.code)}};
+$('fform').onsubmit=async e=>{
+  e.preventDefault();
+  const c=$('fcode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!DB||!ME){fmsg('Freunde gehen nur, wenn du angemeldet bist.');return}
+  if(c.length!==6){fmsg('Ein Code hat 6 Zeichen.');return}
+  if(c===S.code){fmsg('Das ist dein eigener Code.');return}
+  fmsg('Suche …');
+  try{
+    const s=await DB.doc('codes/'+c).get();
+    if(!s.exists){fmsg('Diesen Code gibt es nicht.');return}
+    const fid=String(s.data().id||'');
+    if(addFriend(fid)){hit(fid,{type:'friend'});$('fcode').value='';fmsg('Freund hinzugefügt! Ab jetzt landet ihr bei Angriffen und Schatzsuchen auf euren Inseln.')}
+    else fmsg('Ihr seid schon befreundet.');
+  }catch(err){fmsg('Das hat nicht geklappt. Versuch es gleich nochmal.')}
+};
+(async()=>{
+  try{
+    const C=window.claude;
+    if(!C||!C.use)throw 0;
+    const [db,u]=await Promise.all([C.use('db'),C.use('user')]);
+    if(!db||!u)throw 0;
+    const id=await u.id();if(!id)throw 0;
+    DB=db;USER=u;ME=id;
+    try{const s=await DB.doc('players/'+ME).get();
+      if(s.exists&&!s.metadata.fromCache){const raw=s.data(),d=cleanP(raw);
+        if((+raw.upd||0)>(S.upd||0))Object.assign(S,{coins:d.coins,island:d.island,lv:d.lv,dmg:d.dmg,shields:d.shields});
+        S.friends=[...new Set([...(S.friends||[]),...d.friends])];if(!S.code)S.code=d.code;
+        hud();scene();rows();}
+    }catch(e){}
+    fstate='';subFriends();listenHits();renderFriends();await claimCode();save();
+  }catch(e){fstate='Freunde funktionieren nur, wenn du angemeldet bist und die Glücksinsel über claude.ai öffnest.';renderFriends()}
+})();
+
+regen();hud();scene();rows();renderFriends();tick();setInterval(regen,1000);
+}
+</script>
+</body>
+</html>
