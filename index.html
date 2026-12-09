@@ -264,7 +264,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="toast" id="toast"></div>
 <div class="mod" id="mod" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
 
-<script async defer crossorigin="anonymous" src="https://connect.facebook.net/de_DE/sdk.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -666,20 +665,23 @@ const DEFAV='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.
 const lstat=t=>{$('lmsg').textContent=t};
 function fbErr(e){const c=(e&&e.code)||'';return {'auth/popup-closed-by-user':'Anmeldung abgebrochen.','auth/cancelled-popup-request':'Anmeldung abgebrochen.','auth/operation-not-allowed':'Facebook-Anmeldung ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method → Facebook).','auth/unauthorized-domain':'Diese Seite ist in Firebase noch nicht als autorisierte Domain eingetragen.','auth/account-exists-with-different-credential':'Diese E-Mail ist schon mit einer anderen Anmeldeart verknüpft.','auth/invalid-api-key':'Der Firebase-API-Key stimmt nicht.','auth/network-request-failed':'Keine Internetverbindung.','auth/popup-blocked':'Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite (Symbol rechts in der Adressleiste) und tippe nochmal auf den Knopf.','auth/web-storage-unsupported':'Dein Browser blockiert Cookies für die Anmeldung. Erlaube Cookies oder nutze einen anderen Browser.'}[c]||('Anmeldung fehlgeschlagen: '+(c||'unbekannter Fehler'))}
 const FB_APP_ID='1844066323411133';
-window.fbAsyncInit=function(){try{FB.init({appId:FB_APP_ID,cookie:false,xfbml:false,version:'v21.0'})}catch(e){}};
+const REDIR=location.hostname==='jradloff115-sketch.github.io'?'https://jradloff115-sketch.github.io/gluecksinsel/':location.origin+location.pathname;
 function fbLogin(){
-  if(window.FB&&FB.login){
-    lstat('Facebook-Fenster ist offen …');
-    FB.login(function(r){
-      if(r&&r.authResponse){
-        lstat('Angemeldet – das Spiel startet …');
-        firebase.auth().signInWithCredential(firebase.auth.FacebookAuthProvider.credential(r.authResponse.accessToken)).catch(e=>lstat(fbErr(e)));
-      }else lstat('Anmeldung abgebrochen.');
-    },{scope:'public_profile,email'});
-    return;
-  }
-  lstat('Anmeldung läuft …');
-  firebase.auth().signInWithPopup(new firebase.auth.FacebookAuthProvider()).then(()=>lstat('Angemeldet – das Spiel startet …'),e=>lstat(fbErr(e)));
+  const st=Math.random().toString(36).slice(2);
+  try{sessionStorage.setItem('fbst',st)}catch(e){}
+  lstat('Weiter zu Facebook …');
+  location.href='https://www.facebook.com/v21.0/dialog/oauth?'+new URLSearchParams({client_id:FB_APP_ID,redirect_uri:REDIR,response_type:'token',scope:'public_profile,email',state:st}).toString();
+}
+function fbReturn(){
+  const h=location.hash.slice(1);if(!h)return;
+  const q=new URLSearchParams(h);
+  if(!q.has('access_token')&&!q.has('error'))return;
+  history.replaceState(null,'',REDIR);
+  if(q.has('error')){lstat('Anmeldung abgebrochen.');return}
+  let st=null;try{st=sessionStorage.getItem('fbst');sessionStorage.removeItem('fbst')}catch(e){}
+  if(st&&q.get('state')!==st){lstat('Anmeldung ungültig – bitte nochmal versuchen.');return}
+  lstat('Angemeldet – das Spiel startet …');
+  firebase.auth().signInWithCredential(firebase.auth.FacebookAuthProvider.credential(q.get('access_token'))).catch(e=>lstat(fbErr(e)));
 }
 async function claimCodeFB(){
   if(S.code){try{const s=await DB.doc('codes/'+S.code).get();if(s.exists&&s.data().id===ME)return}catch(e){return}}
@@ -694,6 +696,7 @@ async function claimCodeFB(){
   if(FIREBASE_CONFIG.apiKey==='HIER_EINFUEGEN'){lstat('Firebase ist noch nicht eingerichtet: trag oben im Code deine firebaseConfig ein.');return}
   firebase.initializeApp(FIREBASE_CONFIG);
   $('fbBtn').disabled=false;$('fbBtn').onclick=fbLogin;
+  fbReturn();
   $('logout').onclick=()=>firebase.auth().signOut().then(()=>location.reload());
   let started=false;
   firebase.auth().onAuthStateChanged(async u=>{
