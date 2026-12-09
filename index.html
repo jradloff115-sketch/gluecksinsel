@@ -751,7 +751,7 @@ async function adminMenu(){
   if(fl.length&&USER)USER.profiles(fl).then(ps=>{fl.forEach((f,i)=>{const o=$('afr').options[i];if(o&&ps[f])o.textContent=ps[f].name||('Freund '+(i+1))})}).catch(()=>{});
   const amt=()=>{const v=Math.floor(+$('aamt').value);return v>0&&v<=100000?v:0};
   $('aself').onclick=()=>{const v=amt();if(!v){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}S.spins+=v;save();hud();fly(rbox,'spinPill',6,'bolt');$('amsg').textContent='+'+v+' Spins für dich!'};
-  $('afrb').onclick=()=>{const v=amt(),i=+$('afr').value,f=fl[i];if(!v||!f){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}hit(f,{type:'gift',spins:v});$('amsg').textContent=v+' Spins an '+$('afr').options[i].textContent+' gesendet. Sie kommen an, sobald die Person das Spiel öffnet.'};
+  $('afrb').onclick=()=>{const v=amt(),i=+$('afr').value,f=fl[i];if(!v||!f){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}const nm=$('afr').options[i].textContent;$('amsg').textContent='Sende …';hit(f,{type:'gift',spins:v}).then(()=>{$('amsg').textContent=v+' Spins an '+nm+' gesendet. Sie kommen an, sobald '+nm+' das Spiel öffnet.'},e=>{$('amsg').textContent='Senden fehlgeschlagen ('+((e&&e.code)||'Fehler')+'). Prüfe die Firebase-Regeln.'})};
 }
 
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
@@ -809,7 +809,7 @@ function raid(){
 function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):'',name:typeof d.name==='string'?d.name.slice(0,40):'',photo:typeof d.photo==='string'&&d.photo.startsWith('https://')?d.photo:'',cards:(d.cards&&typeof d.cards==='object')?Object.fromEntries(Object.entries(d.cards).filter(([k,v])=>CBYID[k]).map(([k,v])=>[k,Math.max(0,Math.min(999,Math.floor(+v||0)))])):{},setDone:Array.isArray(d.setDone)?d.setDone.filter(x=>Number.isInteger(x)&&x>=0&&x<SETS.length):[]}}
 let pubT,lastPub='';
 function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};if(PROF){p.name=PROF.name;p.photo=PROF.photo}p.cards=S.cards||{};p.setDone=S.setDone||[];const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
-function hit(to,o){if(DB&&ME)DB.collection('hits').add(Object.assign({to,from:ME,t:Date.now()},o)).catch(()=>{})}
+function hit(to,o){if(!(DB&&ME))return Promise.reject({code:'offline'});const p=DB.collection('hits').add(Object.assign({to,from:ME,t:Date.now()},o));p.catch(()=>{});return p}
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function claimCode(){
   if(S.code){try{const s=await DB.doc('codes/'+S.code).get();if(s.exists&&s.data().id===ME)return;if(s.metadata.fromCache)return}catch(e){return}}
@@ -830,6 +830,7 @@ function listenHits(){
     const news=snap.docs.filter(d=>!DONE.has(d.id)&&!d.metadata.hasPendingWrites);news.forEach(d=>DONE.add(d.id));
     if(!news.length)return;
     const ids=[...new Set(news.map(d=>d.data().from).filter(x=>typeof x==='string'))];
+    if(news.some(d=>d.data().type==='gift'))await loadAdmin();
     let ps={};try{ps=await USER.profiles(ids)}catch(e){}
     const msgs=[];
     for(const d of news){
