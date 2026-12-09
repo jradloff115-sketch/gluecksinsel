@@ -58,10 +58,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="pill" id="coinPill"><span id="icoCoin"></span><span class="num" id="coins">0</span></div>
   <div class="pill shields" id="shields" aria-label="Schilde"></div>
   <div class="pill" id="spinPill"><span id="icoBolt"></span><span class="num" id="spins">50</span></div>
+  <button class="mute" id="muteBtn" aria-pressed="false" aria-label="Ton aus"></button>
 </div>
 
 <style>
 #play{position:relative;z-index:1}
+.mute{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.35);border:2px solid rgba(255,210,63,.5);display:grid;place-items:center;z-index:2}
+.mute svg{width:24px;height:24px}
+.mute[aria-pressed=true]{opacity:.7}
 .sign{text-align:center;margin:14px 0 10px}
 .sign h1{margin:0;font-size:clamp(40px,12vw,54px);line-height:1;color:var(--gold);-webkit-text-stroke:2px #8a4a00;text-shadow:0 4px 0 #8a4a00,0 8px 18px rgba(0,0,0,.5),0 0 30px rgba(255,210,63,.45);transform:rotate(-2deg)}
 .sign p{margin:6px 0 0;font-size:14px;opacity:.9}
@@ -529,7 +533,7 @@ function fly(from,to,n,ico){
     e.animate([{transform:'translate('+x0+'px,'+y0+'px) scale(.6)'},{transform:'translate('+mx+'px,'+my+'px) scale(1.2)',offset:.35},{transform:'translate('+(b.left+4)+'px,'+(b.top+4)+'px) scale(.8)'}],{duration:800+i*60,easing:'ease-in',fill:'forwards'}).onfinish=()=>e.remove();
   }
 }
-function win(n,src){S.coins+=Math.round(n);fly(src,'coinPill',Math.min(12,4+Math.round(Math.log10(n+1))),'coin');setTimeout(()=>bump('coinPill'),700);hud();save();rows()}
+function win(n,src){S.coins+=Math.round(n);SFX.coin(n);fly(src,'coinPill',Math.min(12,4+Math.round(Math.log10(n+1))),'coin');setTimeout(()=>bump('coinPill'),700);hud();save();rows()}
 
 const reels=[...document.querySelectorAll('.reel')],H=104,rbox=document.querySelector('.reels');
 const cell=k=>'<div class="cell">'+SY[k]+'</div>';
@@ -553,7 +557,7 @@ function spin(){
   fitBet();hud();
   if(S.spins<S.bet){msg('Keine Spins mehr – neue Energie lädt …');setAuto(false);return}
   if(S.spins>=MAXS)S.last=Date.now();
-  S.spins-=S.bet;busy=true;$('spinBtn').disabled=true;$('marq').classList.add('fast');hud();save();
+  S.spins-=S.bet;busy=true;SFX.spin();$('spinBtn').disabled=true;$('marq').classList.add('fast');hud();save();
   const o=pick(),f=faces(o);
   reels.forEach(r=>r.classList.remove('win'));
   msg('Viel Glück …');
@@ -572,12 +576,12 @@ function resolve(o,f){
   f.forEach((k,i)=>{if(o!=='none'&&(o!=='c2'||k==='coin'))reels[i].classList.add('win')});
   if(o==='none')msg('Knapp daneben – nochmal!');
   if(o==='c2'){win(1500*m,rbox);msg('Zwei Münzen: <b>+'+fmt(1500*m)+'</b>')}
-  if(o==='c3'){win(6000*m,rbox);big('Münzregen!');msg('Münzregen: <b>+'+fmt(6000*m)+'</b>')}
-  if(o==='bag'){win(25000*m,rbox);big('Großer Gewinn!');msg('Goldsack! <b>+'+fmt(25000*m)+'</b>')}
-  if(o==='bolt'){S.spins+=10*S.bet;fly(rbox,'spinPill',6,'bolt');setTimeout(()=>bump('spinPill'),700);hud();save();big('+'+10*S.bet+' Spins!');msg('Energie! <b>+'+10*S.bet+' Spins</b>')}
-  if(o==='shield'){if(S.shields<3){S.shields++;fly(rbox,'shields',3,'shield');hud();save();msg('Neues <b>Schild</b> – du bist geschützt')}else{win(3000*m,rbox);msg('Schilde voll: <b>+'+fmt(3000*m)+'</b>')}}
-  if(o==='cannon'){big('Angriff!');msg('<b>Kanonen!</b> Zeit für einen Angriff');setTimeout(attack,900)}
-  if(o==='chest'){big('Schatzkiste!');msg('<b>Drei Kisten!</b> 6 Karten warten auf dich');setTimeout(()=>openChest(6),900)}
+  if(o==='c3'){win(6000*m,rbox);SFX.big();big('Münzregen!');msg('Münzregen: <b>+'+fmt(6000*m)+'</b>')}
+  if(o==='bag'){win(25000*m,rbox);SFX.big();big('Großer Gewinn!');msg('Goldsack! <b>+'+fmt(25000*m)+'</b>')}
+  if(o==='bolt'){S.spins+=10*S.bet;SFX.power();fly(rbox,'spinPill',6,'bolt');setTimeout(()=>bump('spinPill'),700);hud();save();big('+'+10*S.bet+' Spins!');msg('Energie! <b>+'+10*S.bet+' Spins</b>')}
+  if(o==='shield'){if(S.shields<3){S.shields++;SFX.shield();fly(rbox,'shields',3,'shield');hud();save();msg('Neues <b>Schild</b> – du bist geschützt')}else{win(3000*m,rbox);msg('Schilde voll: <b>+'+fmt(3000*m)+'</b>')}}
+  if(o==='cannon'){big('Angriff!');SFX.cannon();msg('<b>Kanonen!</b> Zeit für einen Angriff');setTimeout(attack,900)}
+  if(o==='chest'){big('Schatzkiste!');SFX.big();msg('<b>Drei Kisten!</b> 6 Karten warten auf dich');setTimeout(()=>openChest(6),900)}
   if(o==='shovel'){big('Schatzsuche!');msg('<b>Schaufeln!</b> Grab nach Schätzen');setTimeout(raid,900)}
   const sc=o==='shield'?0:f.filter(k=>k==='shield').length;
   if(sc){
@@ -613,10 +617,10 @@ function rows(){
 }
 $('rows').onclick=e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.r!==undefined){const i=+b.dataset.r,c=Math.round(cost(i,S.lv[i])/2);if(S.coins<c)return;S.coins-=c;S.dmg[i]=0;toast(BN[i]+' repariert!')}
-  else{const i=+b.dataset.b,c=cost(i,S.lv[i]+1);if(S.coins<c)return;S.coins-=c;S.lv[i]++;toast(BN[i]+' auf Stufe '+S.lv[i]+'!')}
+  if(b.dataset.r!==undefined){const i=+b.dataset.r,c=Math.round(cost(i,S.lv[i])/2);if(S.coins<c)return;S.coins-=c;S.dmg[i]=0;SFX.build();toast(BN[i]+' repariert!')}
+  else{const i=+b.dataset.b,c=cost(i,S.lv[i]+1);if(S.coins<c)return;S.coins-=c;S.lv[i]++;SFX.build();toast(BN[i]+' auf Stufe '+S.lv[i]+'!')}
   save();hud();scene();rows();
-  if(S.lv.every(v=>v>=5)){
+  if(S.lv.every(v=>v>=5)){setTimeout(()=>SFX.fanfare(),600);
     const nx=ISL[S.island%ISL.length].n;
     open('<h2>Insel geschafft!</h2><p>'+th().n+' ist komplett. Belohnung:</p><div class="big">'+SY.bolt+'+30 Spins</div><p>Auf zur nächsten Insel: <b>'+nx+'</b></p><button class="go" id="ok">Lossegeln</button>');
     $('ok').onclick=()=>{S.island++;S.lv=[0,0,0,0,0];S.dmg=[0,0,0,0,0];S.spins+=30;save();hud();scene();rows();mod.classList.remove('on')};
@@ -708,14 +712,14 @@ function openChest(n){
   open('<h2>Schatzkiste!</h2><p id="ctip">Tippe auf die Kiste, um sie zu öffnen</p><button class="bigchest" id="bc" aria-label="Kiste öffnen"><span class="glow"></span>'+BIGCHEST+'</button><div class="pulls" id="pulls"></div><div id="res"></div>',true);
   let opened=false;
   $('bc').onclick=()=>{
-    if(opened)return;opened=true;$('bc').classList.add('open');$('ctip').textContent=n+' Karten!';
+    if(opened)return;opened=true;SFX.chest();$('bc').classList.add('open');$('ctip').textContent=n+' Karten!';
     setTimeout(()=>{
-      $('bc').classList.add('gone');
+      $('bc').classList.add('gone');pulls.forEach((c,i)=>setTimeout(()=>SFX.card(fresh.has(c.id)),i*280+120));
       $('pulls').innerHTML=pulls.map((c,i)=>cardHTML(c,S.cards[c.id],{cls:'pcard',style:'animation-delay:'+(i*.28)+'s',isNew:fresh.has(c.id),noDup:true})).join('');
       setTimeout(()=>{
         let h='';
         doneNow.forEach(si=>{const st=SETS[si],c=Math.round(st.rw[1]*mult());S.spins+=st.rw[0];S.coins+=c;h+='<div class="setdone">Set „'+st.n+'“ komplett!<span>'+SY.bolt+'+'+st.rw[0]+' Spins '+SY.coin+'+'+fmt(c)+'</span></div>'});
-        if(doneNow.length){save();hud()}
+        if(doneNow.length){save();hud();SFX.fanfare()}
         const nn=fresh.size;
         $('res').innerHTML=h+'<p>'+(nn?'<b>'+nn+' neue Karte'+(nn>1?'n':'')+'</b> für dein Album!':'Diesmal nur Doppelte – weiter sammeln!')+'</p><div class="cbtns"><button class="go alt" id="toAlbum">Zum Album</button> <button class="go" id="ok">Weiter</button></div>';
         $('ok').onclick=()=>close();
@@ -766,13 +770,48 @@ async function adminMenu(){
   $('afr').onchange=showLog;showLog();
   const logAdd=(k,n)=>{S.glog[k]=Math.max(0,(S.glog[k]||0)+n);save();showLog()};
   const send=(f,nm,o,ok,dn)=>{say('Sende …');hit(f,o).then(()=>{if(dn)logAdd(f,dn);say(ok)},e=>say('Senden fehlgeschlagen ('+((e&&e.code)||'Fehler')+'). Prüfe die Firebase-Regeln.'))};
-  $('aself').onclick=()=>{const v=amt();if(!v)return say('Gib eine Zahl von 1 bis 100.000 ein.');S.spins+=v;logAdd('me',v);hud();save();fly(rbox,'spinPill',6,'bolt');say('+'+v+' Spins für dich!')};
+  $('aself').onclick=()=>{const v=amt();if(!v)return say('Gib eine Zahl von 1 bis 100.000 ein.');S.spins+=v;logAdd('me',v);hud();save();SFX.gift();fly(rbox,'spinPill',6,'bolt');say('+'+v+' Spins für dich!')};
   $('aselfm').onclick=()=>{const v=amt();if(!v)return say('Gib eine Zahl von 1 bis 100.000 ein.');const t=Math.min(v,S.spins);S.spins-=t;logAdd('me',-t);hud();save();say(t+' Spins abgezogen. Du hast jetzt '+S.spins+'.')};
   $('aselfr').onclick=()=>{const g=S.glog.me||0;if(!g)return say('Du hast dir keine Spins gegeben.');const t=Math.min(g,S.spins);S.spins-=t;S.glog.me=0;save();hud();showLog();say(t+' geschenkte Spins zurückgenommen.')};
   $('afrb').onclick=()=>{const v=amt(),c=cur();if(!v||!c.f)return say('Gib eine Zahl von 1 bis 100.000 ein.');send(c.f,c.nm,{type:'gift',spins:v},v+' Spins an '+c.nm+' gesendet. Sie kommen an, sobald '+c.nm+' das Spiel öffnet.',v)};
   $('afrm').onclick=()=>{const v=amt(),c=cur();if(!v||!c.f)return say('Gib eine Zahl von 1 bis 100.000 ein.');send(c.f,c.nm,{type:'take',spins:v},c.nm+' werden '+v+' Spins abgezogen, sobald das Spiel geöffnet wird.',-v)};
   $('afrr').onclick=()=>{const c=cur(),g=c.f?(S.glog[c.f]||0):0;if(!g)return say('Du hast '+c.nm+' keine Spins geschenkt.');send(c.f,c.nm,{type:'take',spins:g},'Deine '+g+' geschenkten Spins werden '+c.nm+' abgezogen.',-g)};
 }
+
+// ===== Sounds (Web Audio, keine Dateien) =====
+let AC=null,MASTER=null;
+function ac(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.55;MASTER.connect(AC.destination)}catch(e){AC=null}}
+  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+  return AC;
+}
+document.addEventListener('pointerdown',()=>{ac()},{passive:true});
+function tone(f,t0,d,type,v,f2){const c=ac();if(!c||S.mute)return;const t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(MASTER);o.start(t);o.stop(t+d+.05)}
+let NB=null;
+function noise(t0,d,v,ft,f1,f2){const c=ac();if(!c||S.mute)return;if(!NB){NB=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+  const t=c.currentTime+t0,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=NB;s.loop=true;fl.type=ft||'lowpass';fl.frequency.setValueAtTime(f1||1000,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(MASTER);s.start(t);s.stop(t+d+.05)}
+const arp=(ns,t0,step,type,v,d)=>ns.forEach((f,i)=>tone(f,t0+i*step,d||.25,type||'triangle',v||.15));
+const SFX={
+  spin(){tone(220,0,.18,'sawtooth',.08,660);let t=.05,dt=.045;while(t<1.62){tone(1400,t,.025,'square',.035);t+=dt;dt*=1.035}[.9,1.25,1.6].forEach(x=>{tone(170,x,.14,'triangle',.32,80);noise(x,.06,.12,'lowpass',1800)})},
+  coin(n){const k=n>20000?2:n>5000?1:0;arp([988,1319],0,.07,'square',.07,.18);if(k>0)arp([1568,1976],.14,.07,'square',.07,.2);if(k>1)arp([2349,2637,3136],.28,.06,'triangle',.08,.3)},
+  big(){arp([523,659,784,1047],0,.1,'square',.09,.25);arp([784,988,1175,1568],.4,.06,'triangle',.12,.5);tone(1047,.4,.6,'sine',.1)},
+  power(){tone(300,0,.45,'sawtooth',.08,1600);arp([1047,1319,1568,2093],.35,.06,'triangle',.12,.3)},
+  shield(){tone(523,0,.3,'triangle',.14,1047);tone(1568,.15,.5,'sine',.08);tone(2093,.25,.5,'sine',.06)},
+  build(){[0,.13,.26].forEach(x=>{noise(x,.07,.3,'lowpass',2500,600);tone(260,x,.08,'square',.06,140)});tone(440,.4,.35,'triangle',.12,880);arp([1047,1319,1568,2093],.55,.07,'triangle',.12,.3)},
+  cannon(){noise(0,.55,.5,'lowpass',1400,90);tone(130,0,.5,'sine',.5,38)},
+  boom(){noise(0,.8,.45,'lowpass',900,60);tone(90,0,.6,'sine',.4,30);noise(.05,.35,.12,'highpass',3000,900)},
+  clang(){tone(880,0,.5,'square',.08);tone(1320,0,.6,'sine',.12);tone(1760,.02,.4,'sine',.06)},
+  dig(found){noise(0,.18,.25,'bandpass',1800,900);noise(.12,.15,.2,'bandpass',1400,700);if(found)arp([1319,1760,2093],.3,.07,'square',.07,.22);else tone(150,.3,.25,'sine',.25,70)},
+  chest(){tone(160,0,.35,'sawtooth',.05,110);noise(.25,.5,.2,'highpass',400,6000);arp([523,784,1047,1568],.3,.07,'triangle',.12,.4)},
+  card(isNew){tone(500,0,.1,'triangle',.12,1100);if(isNew)arp([1568,2093,2637],.06,.05,'sine',.08,.25)},
+  fanfare(){arp([523,523,523,698],0,.13,'square',.08,.2);arp([880,784,880,1047],.6,.13,'square',.09,.3);tone(1047,1.1,.8,'triangle',.12)},
+  gift(){arp([523,659,784,1047,1319,1568,2093],0,.06,'sine',.12,.5);[0,.15,.3].forEach(x=>tone(2637,.45+x,.4,'sine',.05));tone(1047,.4,.9,'triangle',.08)},
+  take(){tone(520,0,.5,'sawtooth',.07,140);tone(260,.1,.5,'triangle',.08,90)}
+};
+function muteIcon(){const b=$('muteBtn');if(!b)return;b.setAttribute('aria-pressed',!!S.mute);b.setAttribute('aria-label',S.mute?'Ton an':'Ton aus');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/>'+(S.mute?'<path d="M16 9l5 6M21 9l-5 6" stroke="#ff7a6a" stroke-width="2.4" stroke-linecap="round"/>':'<path d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>')+'</svg>'}
+$('muteBtn').onclick=()=>{S.mute=!S.mute;save();muteIcon();if(!S.mute)SFX.coin(1)};
+muteIcon();
 
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
 $('spinBtn').onclick=spin;
@@ -802,7 +841,7 @@ function attack(){
     const i=+b.dataset.i,blocked=t.shields>0,was=dm[i];
     const g=Math.round((blocked?8000:30000*(.8+t.lv[i]*.1)*(was?.5:1))*m);
     if(!blocked)dm[i]=1;
-    $('ms').firstElementChild.outerHTML=draw();b.classList.add('boom');setTimeout(()=>{b.style.transition='opacity .4s';b.style.opacity='0'},700);
+    $('ms').firstElementChild.outerHTML=draw();b.classList.add('boom');SFX.cannon();setTimeout(()=>blocked?SFX.clang():SFX.boom(),180);setTimeout(()=>{b.style.transition='opacity .4s';b.style.opacity='0'},700);
     if(t.id){hit(t.id,{type:'attack',b:i,blocked});if(FD[t.id]){const f=Object.assign({},FD[t.id]);if(blocked)f.shields=Math.max(0,f.shields-1);else f.dmg=dm.slice();FD[t.id]=f}}
     $('res').innerHTML='<p>'+(blocked?'Ein Schild hat geblockt! Trostpreis:':'Volltreffer auf die '+BN[i]+'!')+'</p><div class="big">'+SY.coin+'+'+fmt(g)+'</div><button class="go" id="ok">Einsammeln</button>';
     $('ok').onclick=()=>{close();win(g,rbox)};$('ok').focus();
@@ -817,7 +856,7 @@ function raid(){
   tname(t).then(n=>{const e=$('tn');if(e)e.textContent=n+' ('+T.n+')'});
   box.querySelectorAll('.dig').forEach(b=>b.onclick=()=>{
     if(left<1||b.disabled)return;b.disabled=true;left--;const v=pr[b.dataset.i];tot+=v;
-    b.classList.add('open');b.innerHTML=v?SY.coin+'<span>+'+fmt(v)+'</span>':'<span>Sand</span>';
+    SFX.dig(v>0);b.classList.add('open');b.innerHTML=v?SY.coin+'<span>+'+fmt(v)+'</span>':'<span>Sand</span>';
     if(left>0){$('left').textContent=left;return}
     box.querySelectorAll('.dig').forEach(x=>x.disabled=true);
     if(t.id){const st=Math.min(tot,fc);if(st>0){hit(t.id,{type:'raid',amount:st});if(FD[t.id])FD[t.id]=Object.assign({},FD[t.id],{coins:fc-st})}}
@@ -856,9 +895,9 @@ function listenHits(){
     for(const d of news){
       const h=d.data(),who=(ps[h.from]&&ps[h.from].name)||'Ein Freund';
       if(h.type==='friend'){if(typeof h.from==='string'&&addFriend(h.from))msgs.push(who+' ist jetzt dein Freund!')}
-      else if(h.type==='attack'){const b=Math.floor(+h.b);if(h.blocked){S.shields=Math.max(0,S.shields-1);msgs.push(who+' hat angegriffen – dein Schild hat gehalten!')}else if(b>=0&&b<5&&S.lv[b]>0){S.dmg[b]=1;msgs.push(who+' hat deine '+BN[b]+' beschädigt!')}}
-      else if(h.type==='gift'){const n=Math.max(0,Math.min(100000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){S.spins+=n;msgs.push('Geschenk: +'+n+' Spins!')}}
-      else if(h.type==='take'){const n=Math.max(0,Math.min(1000000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){const t=Math.min(n,S.spins);S.spins-=t;msgs.push('Der Admin hat dir '+t+' Spins abgezogen.')}}
+      else if(h.type==='attack'){const b=Math.floor(+h.b);if(h.blocked){S.shields=Math.max(0,S.shields-1);msgs.push(who+' hat angegriffen – dein Schild hat gehalten!')}else if(b>=0&&b<5&&S.lv[b]>0){S.dmg[b]=1;msgs.push(who+' hat deine '+BN[b]+' beschädigt!');SFX.boom()}}
+      else if(h.type==='gift'){const n=Math.max(0,Math.min(100000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){S.spins+=n;msgs.push('Geschenk: +'+n+' Spins!');SFX.gift()}}
+      else if(h.type==='take'){const n=Math.max(0,Math.min(1000000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){const t=Math.min(n,S.spins);S.spins-=t;msgs.push('Der Admin hat dir '+t+' Spins abgezogen.');SFX.take()}}
       else if(h.type==='raid'){const a=Math.max(0,Math.min(S.coins,Math.round(+h.amount||0)));S.coins-=a;if(a)msgs.push(who+' hat '+fmt(a)+' Münzen bei dir ausgegraben!')}
       DB.doc('hits/'+d.id).delete().catch(()=>{});
     }
