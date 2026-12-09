@@ -197,6 +197,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h3 class="fh">Deine Freunde</h3>
   <div id="flist"></div>
   <p class="fstate" id="fstate"></p>
+  <button class="logout" id="logout">Abmelden</button>
 </section>
 </div>
 
@@ -243,9 +244,29 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button role="tab" id="tBuild" aria-selected="false"><svg viewBox="0 0 40 40"><path d="M6 34h28" stroke="#2fa84f" stroke-width="4" stroke-linecap="round"/><rect x="10" y="18" width="20" height="16" fill="#fff1cc"/><path d="M6 20L20 7l14 13z" fill="#e5484d"/><rect x="17" y="25" width="6" height="9" fill="#7a4a22"/></svg>Bauen</button>
   <button role="tab" id="tFriends" aria-selected="false"><svg viewBox="0 0 40 40"><circle cx="14" cy="14" r="6" fill="#ffd23f"/><path d="M3 32c0-7 5-11 11-11s11 4 11 11z" fill="#3d8bf0"/><circle cx="27" cy="16" r="5" fill="#ffb020"/><path d="M19 32c1-6 4-9 8-9 5 0 10 3 10 9z" fill="#e5484d"/></svg>Freunde</button>
 </div></nav>
+<style>
+.login{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:20px;background:radial-gradient(110% 70% at 50% 18%,#127ab8 0,var(--n2) 35%,var(--n1) 80%);text-align:center}
+.login.on{display:grid}
+.login h1{margin:0;font-size:clamp(46px,14vw,64px);line-height:1;color:var(--gold);-webkit-text-stroke:2px #8a4a00;text-shadow:0 4px 0 #8a4a00,0 0 30px rgba(255,210,63,.45);transform:rotate(-2deg)}
+.login p{margin:14px auto 26px;max-width:320px;font-size:17px}
+.fb{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 26px;border-radius:16px;background:#1877f2;color:#fff;font:800 18px Nunito,system-ui,sans-serif;box-shadow:0 5px 0 #0c4fae,0 12px 24px rgba(0,0,0,.35)}
+.fb:disabled{opacity:.6}
+.fb svg{width:26px;height:26px}
+.lmsg{min-height:22px;margin-top:18px;font-size:14px;opacity:.9}
+.logout{display:block;margin:6px auto 0;background:none;font:600 14px Nunito;text-decoration:underline;min-height:44px;opacity:.85}
+</style>
+<div class="login on" id="login"><div>
+  <h1>Glücksinsel</h1>
+  <p>Melde dich an, um deine Insel zu bauen und mit Freunden zu spielen.</p>
+  <button class="fb" id="fbBtn" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M13.4 24v-8.4h2.8l.4-3.3h-3.2v-2.1c0-.9.3-1.6 1.6-1.6h1.7V5.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.5H7.3v3.3h2.8V24z" fill="#1877f2"/></svg>Mit Facebook anmelden</button>
+  <p class="lmsg" id="lmsg">Lade …</p>
+</div></div>
 <div class="toast" id="toast"></div>
 <div class="mod" id="mod" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 {
 const SY={
@@ -523,7 +544,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&!mod.classList.cont
 const DIG=[[58,216],[140,214],[222,216],[302,210]];
 const AIM='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#fff" stroke-width="3"/><circle cx="20" cy="20" r="6" fill="none" stroke="#fff" stroke-width="3"/><path d="M20 2v10M20 28v10M2 20h10M28 20h10" stroke="#fff" stroke-width="3"/></svg>';
 const MOUND='<svg viewBox="0 0 40 40"><path d="M10 26l20-12M10 14l20 12" stroke="#c8261e" stroke-width="5" stroke-linecap="round"/></svg>';
-let DB=null,USER=null,ME=null;const FD={},SUBS={},DONE=new Set();
+let DB=null,USER=null,ME=null,PROF=null;const FD={},SUBS={},DONE=new Set();
 const isl=t=>ISL[(t.island-1)%ISL.length];
 const pos=(x,y)=>'left:'+(x/4)+'%;top:'+((y-26)/240*100)+'%';
 function bot(){return {id:null,nm:rnd(RIV),island:1+Math.floor(Math.random()*5),lv:[0,1,2,3,4].map(()=>1+Math.floor(Math.random()*5)),dmg:[0,0,0,0,0],shields:Math.random()<.25?1:0,coins:Math.round((50000+Math.random()*250000)*mult())}}
@@ -563,9 +584,9 @@ function raid(){
   });
 }
 
-function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):''}}
+function cleanP(d){const n=v=>Math.max(0,Math.min(5,Math.floor(+v||0)));const a=(x,f)=>Array.isArray(x)&&x.length===5?x.map(f):[0,0,0,0,0];return {coins:Math.max(0,+d.coins||0),island:Math.max(1,Math.floor(+d.island||1)),lv:a(d.lv,n),dmg:a(d.dmg,v=>v?1:0),shields:Math.max(0,Math.min(3,Math.floor(+d.shields||0))),friends:Array.isArray(d.friends)?d.friends.filter(x=>typeof x==='string').slice(0,50):[],code:typeof d.code==='string'?d.code.replace(/[^A-Z0-9]/g,'').slice(0,6):'',name:typeof d.name==='string'?d.name.slice(0,40):'',photo:typeof d.photo==='string'&&d.photo.startsWith('https://')?d.photo:''}}
 let pubT,lastPub='';
-function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
+function pub(){if(!DB||!ME)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p={code:S.code||'',coins:Math.round(S.coins),island:S.island,lv:S.lv,dmg:S.dmg,shields:S.shields,friends:S.friends||[]};if(PROF){p.name=PROF.name;p.photo=PROF.photo}const j=JSON.stringify(p);if(j===lastPub)return;lastPub=j;p.upd=Date.now();DB.doc('players/'+ME).set(p).catch(()=>{lastPub=''})},1500)}
 function hit(to,o){if(DB&&ME)DB.collection('hits').add(Object.assign({to,from:ME,t:Date.now()},o)).catch(()=>{})}
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function claimCode(){
@@ -599,7 +620,7 @@ function listenHits(){
     save();hud();scene();rows();if(msgs.length)toast(msgs.join(' · '));
   },()=>{});
 }
-let fstate='Verbinde …';
+let fstate='Bitte anmelden …';
 function renderFriends(){
   $('myCode').textContent=S.code||(DB?'…':'—');
   $('fstate').textContent=fstate;
@@ -631,23 +652,56 @@ $('fform').onsubmit=async e=>{
     else fmsg('Ihr seid schon befreundet.');
   }catch(err){fmsg('Das hat nicht geklappt. Versuch es gleich nochmal.')}
 };
-(async()=>{
-  try{
-    const C=window.claude;
-    if(!C||!C.use)throw 0;
-    const [db,u]=await Promise.all([C.use('db'),C.use('user')]);
-    if(!db||!u)throw 0;
-    const id=await u.id();if(!id)throw 0;
-    DB=db;USER=u;ME=id;
+// ===== Firebase + Facebook-Login (GitHub-Version) =====
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDVaIAlkokyHCBN1VomkTM3zl2Pznl24Bs",
+  authDomain:"storm-dice-9b5eb.firebaseapp.com",
+  projectId:"storm-dice-9b5eb",
+  storageBucket:"storm-dice-9b5eb.firebasestorage.app",
+  messagingSenderId:"226897659597",
+  appId:"1:226897659597:web:0daba22d6efc895a6a4b84"
+};
+const DEFAV='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#d9cfb8"/><circle cx="20" cy="15" r="7" fill="#a89f8c"/><path d="M6 38c2-9 8-13 14-13s12 4 14 13z" fill="#a89f8c"/></svg>');
+const lstat=t=>{$('lmsg').textContent=t};
+async function fbLogin(){
+  try{lstat('Anmeldung läuft …');const pr=new firebase.auth.FacebookAuthProvider();
+    try{await firebase.auth().signInWithPopup(pr)}
+    catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))await firebase.auth().signInWithRedirect(pr);else throw e}
+  }catch(e){lstat(e&&e.code==='auth/popup-closed-by-user'?'Anmeldung abgebrochen.':e&&e.code==='auth/account-exists-with-different-credential'?'Diese E-Mail ist schon mit einer anderen Anmeldeart verknüpft.':'Anmeldung fehlgeschlagen: '+((e&&e.code)||'unbekannter Fehler'))}
+}
+async function claimCodeFB(){
+  if(S.code){try{const s=await DB.doc('codes/'+S.code).get();if(s.exists&&s.data().id===ME)return}catch(e){return}}
+  for(let k=0;k<6;k++){
+    let c='';for(let i=0;i<6;i++)c+=ALPH[Math.floor(Math.random()*ALPH.length)];
+    const ref=DB.doc('codes/'+c);
+    try{const ok=await firebase.firestore().runTransaction(async tx=>{const s=await tx.get(ref);if(s.exists)return false;tx.set(ref,{id:ME});return true});if(ok){S.code=c;save();renderFriends();return}}catch(e){return}
+  }
+}
+(function(){
+  if(typeof firebase==='undefined'){lstat('Firebase konnte nicht geladen werden. Prüfe deine Internetverbindung.');return}
+  if(FIREBASE_CONFIG.apiKey==='HIER_EINFUEGEN'){lstat('Firebase ist noch nicht eingerichtet: trag oben im Code deine firebaseConfig ein.');return}
+  firebase.initializeApp(FIREBASE_CONFIG);
+  firebase.auth().getRedirectResult().catch(e=>lstat('Anmeldung fehlgeschlagen: '+(e.code||'')));
+  $('fbBtn').disabled=false;$('fbBtn').onclick=fbLogin;
+  $('logout').onclick=()=>firebase.auth().signOut().then(()=>location.reload());
+  let started=false;
+  firebase.auth().onAuthStateChanged(async u=>{
+    if(!u){$('login').classList.add('on');lstat('');return}
+    $('login').classList.remove('on');
+    if(started)return;started=true;
+    DB=firebase.firestore();ME=u.uid;
+    PROF={name:(u.displayName||'').slice(0,40),photo:(u.photoURL&&u.photoURL.startsWith('https://'))?u.photoURL:''};
+    USER={profiles:async ids=>{const out={};for(const id of [].concat(ids)){let d=FD[id];if(!d){try{const s=await DB.doc('players/'+id).get();d=s.exists?cleanP(s.data()):null}catch(e){}}out[id]={id,name:(d&&d.name)||'',avatarUrl:(d&&d.photo)||DEFAV}}return out}};
     try{const s=await DB.doc('players/'+ME).get();
-      if(s.exists&&!s.metadata.fromCache){const raw=s.data(),d=cleanP(raw);
+      if(s.exists){const raw=s.data(),d=cleanP(raw);
         if((+raw.upd||0)>(S.upd||0))Object.assign(S,{coins:d.coins,island:d.island,lv:d.lv,dmg:d.dmg,shields:d.shields});
         S.friends=[...new Set([...(S.friends||[]),...d.friends])];if(!S.code)S.code=d.code;
         hud();scene();rows();}
     }catch(e){}
-    fstate='';subFriends();listenHits();renderFriends();await claimCode();save();
-  }catch(e){fstate='Freunde funktionieren nur, wenn du angemeldet bist und die Glücksinsel über claude.ai öffnest.';renderFriends()}
+    fstate='';subFriends();listenHits();renderFriends();await claimCodeFB();lastPub='';save();
+  });
 })();
+
 
 regen();hud();scene();rows();renderFriends();tick();setInterval(regen,1000);
 }
