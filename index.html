@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glücksinsel</title>
 <meta name="claude:search" content="Glücksinsel ist ein Slot-Spiel im Browser im Stil von Coin Master: Man dreht eine leuchtende Spielhallen-Slotmaschine mit blinkenden Lichtern, sammelt Münzen und baut auf einer eigenen Bauen-Seite eine Insel mit Leuchtturm, Hütte, Statue, Burg und Schiff aus. Freunde lädt man mit einem sechsstelligen Code ein; drei Kanonen starten einen Angriff direkt auf die Gebäude der Insel eines Freundes, drei Schaufeln eine Schatzsuche dort, Schilde wehren Angriffe ab. Nachtblauer Ozean mit goldenen Lichtstrahlen, rote Maschine mit Goldrahmen, Navigationsleiste unten.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#03182f">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glücksinsel">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -720,5 +728,6 @@ async function claimCodeFB(){
 regen();hud();scene();rows();renderFriends();tick();setInterval(regen,1000);
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
