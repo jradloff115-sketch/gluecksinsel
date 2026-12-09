@@ -240,6 +240,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .setdone{background:linear-gradient(#ffe680,var(--gold2));color:var(--red2);border-radius:16px;padding:10px;margin-bottom:10px;font:400 20px "Lilita One"}
 .setdone span{display:flex;justify-content:center;align-items:center;gap:4px;font-size:16px;margin-top:4px}
 .setdone svg{width:20px;height:20px}
+.adm{display:grid;gap:8px;text-align:left;margin:6px 0 12px}
+.ainp{width:100%;min-height:52px;border-radius:14px;border:3px solid var(--gold);background:var(--cream);color:var(--ink);font:400 22px "Lilita One";text-align:center;padding:0 10px}
+.apre{display:flex;flex-wrap:wrap;gap:6px}
+.apre .small{flex:1;min-width:56px;min-height:44px}
+.adm .go{margin:0;width:100%}
+.adm .go:disabled{opacity:.5}
+#agf .ainp{margin-bottom:6px;letter-spacing:8px}
 .cbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .cbtns .go{padding:0 20px}
 .nav button{position:relative}
@@ -717,6 +724,36 @@ function openChest(n){
   };
 }
 
+// ===== Admin =====
+const ADMIN_CODE='0511';let ADMIN_UID=null,adminOk=false;
+async function loadAdmin(){try{const s=await DB.doc('config/admin').get();ADMIN_UID=s.exists&&typeof s.data().uid==='string'?s.data().uid:null}catch(e){}}
+let taps=[];
+document.querySelector('.sign h1').addEventListener('click',()=>{const t=Date.now();taps=taps.filter(x=>t-x<2500);taps.push(t);if(taps.length>=5){taps=[];adminGate()}});
+function adminGate(){
+  if(adminOk){adminMenu();return}
+  open('<h2>Geheim</h2><p>Code eingeben</p><form id="agf"><input id="acode" class="ainp" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Code"><p class="fmsg" id="amsg"></p><button class="go" type="submit">OK</button> <button class="go alt" type="button" id="no">Abbrechen</button></form>');
+  $('acode').focus();$('no').onclick=()=>mod.classList.remove('on');
+  $('agf').onsubmit=async e=>{e.preventDefault();
+    if($('acode').value!==ADMIN_CODE){$('amsg').textContent='Falscher Code.';return}
+    if(!DB||!ME){$('amsg').textContent='Das Admin-Menü geht nur, wenn du angemeldet bist.';return}
+    $('amsg').textContent='Prüfe …';
+    await loadAdmin();
+    if(!ADMIN_UID){try{await DB.doc('config/admin').set({uid:ME,t:Date.now()});ADMIN_UID=ME}catch(err){await loadAdmin()}}
+    if(ADMIN_UID!==ME){$('amsg').textContent='Admin ist bereits ein anderes Konto.';return}
+    adminOk=true;adminMenu();
+  };
+}
+async function adminMenu(){
+  const fl=S.friends||[];
+  open('<h2>Admin</h2><div class="adm"><label class="lab" for="aamt">Wie viele Spins?</label><div class="apre">'+[50,100,500,1000,5000].map(v=>'<button type="button" class="small" data-v="'+v+'">'+v+'</button>').join('')+'</div><input id="aamt" class="ainp" type="number" inputmode="numeric" min="1" max="100000" value="100"><button class="go" id="aself">Mir geben</button><label class="lab" for="afr">An einen Freund</label><select id="afr" class="ainp">'+(fl.length?fl.map((f,i)=>'<option value="'+i+'">Freund '+(i+1)+'</option>').join(''):'<option value="">Noch keine Freunde</option>')+'</select><button class="go" id="afrb"'+(fl.length?'':' disabled')+'>An Freund senden</button><p class="fmsg" id="amsg" role="status"></p></div><button class="go alt" id="no">Schließen</button>',true);
+  $('no').onclick=()=>mod.classList.remove('on');
+  box.querySelectorAll('.apre button').forEach(b=>b.onclick=()=>{$('aamt').value=b.dataset.v});
+  if(fl.length&&USER)USER.profiles(fl).then(ps=>{fl.forEach((f,i)=>{const o=$('afr').options[i];if(o&&ps[f])o.textContent=ps[f].name||('Freund '+(i+1))})}).catch(()=>{});
+  const amt=()=>{const v=Math.floor(+$('aamt').value);return v>0&&v<=100000?v:0};
+  $('aself').onclick=()=>{const v=amt();if(!v){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}S.spins+=v;save();hud();fly(rbox,'spinPill',6,'bolt');$('amsg').textContent='+'+v+' Spins für dich!'};
+  $('afrb').onclick=()=>{const v=amt(),i=+$('afr').value,f=fl[i];if(!v||!f){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}hit(f,{type:'gift',spins:v});$('amsg').textContent=v+' Spins an '+$('afr').options[i].textContent+' gesendet. Sie kommen an, sobald die Person das Spiel öffnet.'};
+}
+
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
 $('spinBtn').onclick=spin;
 $('auto').onclick=()=>setAuto(!auto);
@@ -799,6 +836,7 @@ function listenHits(){
       const h=d.data(),who=(ps[h.from]&&ps[h.from].name)||'Ein Freund';
       if(h.type==='friend'){if(typeof h.from==='string'&&addFriend(h.from))msgs.push(who+' ist jetzt dein Freund!')}
       else if(h.type==='attack'){const b=Math.floor(+h.b);if(h.blocked){S.shields=Math.max(0,S.shields-1);msgs.push(who+' hat angegriffen – dein Schild hat gehalten!')}else if(b>=0&&b<5&&S.lv[b]>0){S.dmg[b]=1;msgs.push(who+' hat deine '+BN[b]+' beschädigt!')}}
+      else if(h.type==='gift'){const n=Math.max(0,Math.min(100000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){S.spins+=n;msgs.push('Geschenk: +'+n+' Spins!')}}
       else if(h.type==='raid'){const a=Math.max(0,Math.min(S.coins,Math.round(+h.amount||0)));S.coins-=a;if(a)msgs.push(who+' hat '+fmt(a)+' Münzen bei dir ausgegraben!')}
       DB.doc('hits/'+d.id).delete().catch(()=>{});
     }
@@ -897,7 +935,7 @@ async function claimCodeFB(){
         S.friends=[...new Set([...(S.friends||[]),...d.friends])];if(!S.code)S.code=d.code;
         hud();scene();rows();}
     }catch(e){}
-    fstate='';subFriends();listenHits();renderFriends();await claimCodeFB();lastPub='';save();
+    fstate='';await loadAdmin();subFriends();listenHits();renderFriends();await claimCodeFB();lastPub='';save();
   });
 })();
 
