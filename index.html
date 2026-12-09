@@ -244,7 +244,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ainp{width:100%;min-height:52px;border-radius:14px;border:3px solid var(--gold);background:var(--cream);color:var(--ink);font:400 22px "Lilita One";text-align:center;padding:0 10px}
 .apre{display:flex;flex-wrap:wrap;gap:6px}
 .apre .small{flex:1;min-width:56px;min-height:44px}
-.adm .go{margin:0;width:100%}
+.adm .go{margin:0;width:100%;font-size:18px;padding:0 10px}
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go.red{background:linear-gradient(#ff7a6a,#c8261e);color:#fff;box-shadow:0 5px 0 #7d0f0a}
 .adm .go:disabled{opacity:.5}
 #agf .ainp{margin-bottom:6px;letter-spacing:8px}
 .cbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -744,14 +746,32 @@ function adminGate(){
   };
 }
 async function adminMenu(){
-  const fl=S.friends||[];
-  open('<h2>Admin</h2><div class="adm"><label class="lab" for="aamt">Wie viele Spins?</label><div class="apre">'+[50,100,500,1000,5000].map(v=>'<button type="button" class="small" data-v="'+v+'">'+v+'</button>').join('')+'</div><input id="aamt" class="ainp" type="number" inputmode="numeric" min="1" max="100000" value="100"><button class="go" id="aself">Mir geben</button><label class="lab" for="afr">An einen Freund</label><select id="afr" class="ainp">'+(fl.length?fl.map((f,i)=>'<option value="'+i+'">Freund '+(i+1)+'</option>').join(''):'<option value="">Noch keine Freunde</option>')+'</select><button class="go" id="afrb"'+(fl.length?'':' disabled')+'>An Freund senden</button><p class="fmsg" id="amsg" role="status"></p></div><button class="go alt" id="no">Schließen</button>',true);
+  const fl=S.friends||[];S.glog=S.glog||{};
+  const opts=fl.length?fl.map((f,i)=>'<option value="'+i+'">Freund '+(i+1)+'</option>').join(''):'<option value="">Noch keine Freunde</option>';
+  open('<h2>Admin</h2><div class="adm"><label class="lab" for="aamt">Wie viele Spins?</label><div class="apre">'+[50,100,500,1000,5000].map(v=>'<button type="button" class="small" data-v="'+v+'">'+v+'</button>').join('')+'</div><input id="aamt" class="ainp" type="number" inputmode="numeric" min="1" max="100000" value="100">'
+   +'<div class="arow"><button class="go" id="aself">Mir geben</button><button class="go red" id="aselfm">Abziehen</button></div>'
+   +'<button class="go alt" id="aselfr">Meine Geschenke zurück (<span id="gme">0</span>)</button>'
+   +'<label class="lab" for="afr">Freund</label><select id="afr" class="ainp">'+opts+'</select>'
+   +'<div class="arow"><button class="go" id="afrb">Senden</button><button class="go red" id="afrm">Abziehen</button></div>'
+   +'<button class="go alt" id="afrr">Geschenke zurück (<span id="gfr">0</span>)</button>'
+   +'<p class="fmsg" id="amsg" role="status"></p></div><button class="go alt" id="no">Schließen</button>',true);
   $('no').onclick=()=>mod.classList.remove('on');
   box.querySelectorAll('.apre button').forEach(b=>b.onclick=()=>{$('aamt').value=b.dataset.v});
+  if(!fl.length)['afrb','afrm','afrr'].forEach(id=>$(id).disabled=true);
   if(fl.length&&USER)USER.profiles(fl).then(ps=>{fl.forEach((f,i)=>{const o=$('afr').options[i];if(o&&ps[f])o.textContent=ps[f].name||('Freund '+(i+1))})}).catch(()=>{});
   const amt=()=>{const v=Math.floor(+$('aamt').value);return v>0&&v<=100000?v:0};
-  $('aself').onclick=()=>{const v=amt();if(!v){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}S.spins+=v;save();hud();fly(rbox,'spinPill',6,'bolt');$('amsg').textContent='+'+v+' Spins für dich!'};
-  $('afrb').onclick=()=>{const v=amt(),i=+$('afr').value,f=fl[i];if(!v||!f){$('amsg').textContent='Gib eine Zahl von 1 bis 100.000 ein.';return}const nm=$('afr').options[i].textContent;$('amsg').textContent='Sende …';hit(f,{type:'gift',spins:v}).then(()=>{$('amsg').textContent=v+' Spins an '+nm+' gesendet. Sie kommen an, sobald '+nm+' das Spiel öffnet.'},e=>{$('amsg').textContent='Senden fehlgeschlagen ('+((e&&e.code)||'Fehler')+'). Prüfe die Firebase-Regeln.'})};
+  const say=t=>{$('amsg').textContent=t};
+  const cur=()=>{const i=+$('afr').value;return {f:fl[i],nm:($('afr').options[i]||{}).textContent||'Freund'}};
+  const showLog=()=>{$('gme').textContent=fmt(S.glog.me||0);const c=cur();$('gfr').textContent=fmt(c.f?(S.glog[c.f]||0):0)};
+  $('afr').onchange=showLog;showLog();
+  const logAdd=(k,n)=>{S.glog[k]=Math.max(0,(S.glog[k]||0)+n);save();showLog()};
+  const send=(f,nm,o,ok,dn)=>{say('Sende …');hit(f,o).then(()=>{if(dn)logAdd(f,dn);say(ok)},e=>say('Senden fehlgeschlagen ('+((e&&e.code)||'Fehler')+'). Prüfe die Firebase-Regeln.'))};
+  $('aself').onclick=()=>{const v=amt();if(!v)return say('Gib eine Zahl von 1 bis 100.000 ein.');S.spins+=v;logAdd('me',v);hud();save();fly(rbox,'spinPill',6,'bolt');say('+'+v+' Spins für dich!')};
+  $('aselfm').onclick=()=>{const v=amt();if(!v)return say('Gib eine Zahl von 1 bis 100.000 ein.');const t=Math.min(v,S.spins);S.spins-=t;logAdd('me',-t);hud();save();say(t+' Spins abgezogen. Du hast jetzt '+S.spins+'.')};
+  $('aselfr').onclick=()=>{const g=S.glog.me||0;if(!g)return say('Du hast dir keine Spins gegeben.');const t=Math.min(g,S.spins);S.spins-=t;S.glog.me=0;save();hud();showLog();say(t+' geschenkte Spins zurückgenommen.')};
+  $('afrb').onclick=()=>{const v=amt(),c=cur();if(!v||!c.f)return say('Gib eine Zahl von 1 bis 100.000 ein.');send(c.f,c.nm,{type:'gift',spins:v},v+' Spins an '+c.nm+' gesendet. Sie kommen an, sobald '+c.nm+' das Spiel öffnet.',v)};
+  $('afrm').onclick=()=>{const v=amt(),c=cur();if(!v||!c.f)return say('Gib eine Zahl von 1 bis 100.000 ein.');send(c.f,c.nm,{type:'take',spins:v},c.nm+' werden '+v+' Spins abgezogen, sobald das Spiel geöffnet wird.',-v)};
+  $('afrr').onclick=()=>{const c=cur(),g=c.f?(S.glog[c.f]||0):0;if(!g)return say('Du hast '+c.nm+' keine Spins geschenkt.');send(c.f,c.nm,{type:'take',spins:g},'Deine '+g+' geschenkten Spins werden '+c.nm+' abgezogen.',-g)};
 }
 
 function setAuto(v){auto=v;$('auto').setAttribute('aria-pressed',v);if(v)spin()}
@@ -830,7 +850,7 @@ function listenHits(){
     const news=snap.docs.filter(d=>!DONE.has(d.id)&&!d.metadata.hasPendingWrites);news.forEach(d=>DONE.add(d.id));
     if(!news.length)return;
     const ids=[...new Set(news.map(d=>d.data().from).filter(x=>typeof x==='string'))];
-    if(news.some(d=>d.data().type==='gift'))await loadAdmin();
+    if(news.some(d=>['gift','take'].includes(d.data().type)))await loadAdmin();
     let ps={};try{ps=await USER.profiles(ids)}catch(e){}
     const msgs=[];
     for(const d of news){
@@ -838,6 +858,7 @@ function listenHits(){
       if(h.type==='friend'){if(typeof h.from==='string'&&addFriend(h.from))msgs.push(who+' ist jetzt dein Freund!')}
       else if(h.type==='attack'){const b=Math.floor(+h.b);if(h.blocked){S.shields=Math.max(0,S.shields-1);msgs.push(who+' hat angegriffen – dein Schild hat gehalten!')}else if(b>=0&&b<5&&S.lv[b]>0){S.dmg[b]=1;msgs.push(who+' hat deine '+BN[b]+' beschädigt!')}}
       else if(h.type==='gift'){const n=Math.max(0,Math.min(100000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){S.spins+=n;msgs.push('Geschenk: +'+n+' Spins!')}}
+      else if(h.type==='take'){const n=Math.max(0,Math.min(1000000,Math.floor(+h.spins||0)));if(ADMIN_UID&&h.from===ADMIN_UID&&n){const t=Math.min(n,S.spins);S.spins-=t;msgs.push('Der Admin hat dir '+t+' Spins abgezogen.')}}
       else if(h.type==='raid'){const a=Math.max(0,Math.min(S.coins,Math.round(+h.amount||0)));S.coins-=a;if(a)msgs.push(who+' hat '+fmt(a)+' Münzen bei dir ausgegraben!')}
       DB.doc('hits/'+d.id).delete().catch(()=>{});
     }
